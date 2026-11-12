@@ -1,0 +1,30 @@
+# Entornos y secretos
+.env
+*.env.local
+
+# Dependencias y compilados (Node, Python, Java, Go, etc.)
+node_modules/
+__pycache__/
+*.pyc
+dist/
+build/
+*.class
+target/
+
+# Persistencia local de contenedores
+data-volume/
+db_data/
+*.sqlite3
+*.db
+
+# Datasets pesados descargados (subir solo muestras o scripts si pesan mucho)
+data/*.zip
+data/*.tar.gz
+data/raw/
+
+# Logs y temporales
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

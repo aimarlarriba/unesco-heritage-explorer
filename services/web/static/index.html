@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNESCO World Heritage Explorer</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS & MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <!-- Estilos de la aplicación -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- BARRA LATERAL (SIDEBAR) -->
+        <aside class="sidebar">
+            <!-- Cabecera Institucional UNESCO -->
+            <header class="sidebar-header">
+                <div class="unesco-brand">
+                    <svg class="unesco-temple" viewBox="0 0 100 80" fill="currentColor">
+                        <polygon points="50,5 5,28 95,28" />
+                        <rect x="10" y="32" width="80" height="4" />
+                        <rect x="14" y="40" width="8" height="28" />
+                        <rect x="30" y="40" width="8" height="28" />
+                        <rect x="46" y="40" width="8" height="28" />
+                        <rect x="62" y="40" width="8" height="28" />
+                        <rect x="78" y="40" width="8" height="28" />
+                        <rect x="8" y="72" width="84" height="6" />
+                    </svg>
+                    <div>
+                        <h1>UNESCO</h1>
+                        <p class="subtitle">Patrimonio de la Humanidad</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Pestañas de navegación -->
+            <nav class="sidebar-tabs">
+                <button class="tab-btn active" data-tab="tab-explorer">
+                    <span>🌍 Explorador</span>
+                </button>
+                <button class="tab-btn" data-tab="tab-itineraries">
+                    <span>🧭 Itinerarios</span>
+                </button>
+                <button class="tab-btn" data-tab="tab-stats">
+                    <span>📊 Estadísticas</span>
+                </button>
+            </nav>
+
+            <!-- CONTENIDO PESTAÑA 1: EXPLORADOR -->
+            <section id="tab-explorer" class="tab-pane active">
+                <div class="filter-group">
+                    <label for="search-input">Buscar sitio o país:</label>
+                    <div class="search-box">
+                        <input type="text" id="search-input" placeholder="Ej: Alhambra, Galápagos, Japón...">
+                        <button id="clear-search" title="Limpiar búsqueda">✕</button>
+                    </div>
+                </div>
+
+                <!-- Categorías -->
+                <div class="filter-group">
+                    <label>Categoría:</label>
+                    <div class="category-pills">
+                        <button class="pill active" data-category="">Todos</button>
+                        <button class="pill cultural" data-category="Cultural">Cultural</button>
+                        <button class="pill natural" data-category="Natural">Natural</button>
+                        <button class="pill mixed" data-category="Mixed">Mixto</button>
+                    </div>
+                </div>
+
+                <!-- Botón Elegante de Sitios en Peligro -->
+                <div class="filter-group">
+                    <button type="button" id="danger-toggle-btn" class="danger-filter-pill" title="Filtrar patrimonios amenazados según la UNESCO">
+                        <span class="danger-pill-left">
+                            <span class="danger-pill-icon">⚠️</span>
+                            <span class="danger-pill-text">Solo sitios en peligro</span>
+                        </span>
+                        <span class="danger-pill-count" id="danger-badge-count">52</span>
+                    </button>
+                </div>
+
+                <!-- Filtros desplegables -->
+                <div class="filter-row">
+                    <div class="filter-group half">
+                        <label for="country-select">País:</label>
+                        <select id="country-select">
+                            <option value="">Todos los países</option>
+                        </select>
+                    </div>
+                    <div class="filter-group half">
+                        <label for="region-select">Región:</label>
+                        <select id="region-select">
+                            <option value="">Todas las regiones</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Filtro Año de Inscripción: Inputs numéricos + Barra con doble deslizador -->
+                <div class="filter-group">
+                    <div class="filter-label-row">
+                        <label>Año de declaración:</label>
+                        <button type="button" id="reset-years-btn" class="btn-mini-link">Restablecer años</button>
+                    </div>
+                    <div class="year-controls-wrapper">
+                        <!-- Inputs editables por teclado -->
+                        <div class="year-inputs-row">
+                            <div class="year-input-box">
+                                <span class="year-input-tag">Desde</span>
+                                <input type="number" id="year-min-input" min="1978" max="2021" value="1978">
+                            </div>
+                            <span class="year-separator">—</span>
+                            <div class="year-input-box">
+                                <span class="year-input-tag">Hasta</span>
+                                <input type="number" id="year-max-input" min="1978" max="2021" value="2021">
+                            </div>
+                        </div>
+
+                        <!-- Barra única con doble tirador (Dual Range Slider) -->
+                        <div class="dual-range-track-wrapper">
+                            <div class="dual-slider-track" id="dual-slider-track"></div>
+                            <input type="range" id="year-min-slider" min="1978" max="2021" value="1978" step="1">
+                            <input type="range" id="year-max-slider" min="1978" max="2021" value="2021" step="1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen de Resultados y Ordenación -->
+                <div class="results-summary-card">
+                    <div class="results-summary-top">
+                        <div class="results-counter-badge">
+                            <span id="results-count-number">0</span>
+                            <span class="results-counter-label">patrimonios</span>
+                        </div>
+                        <div class="results-actions">
+                            <button id="reset-filters-btn" class="btn-text-small">↺ Limpiar filtros</button>
+                        </div>
+                    </div>
+
+                    <!-- Mini desglose de la selección actual -->
+                    <div class="results-breakdown-chips">
+                        <span class="chip-item cultural" title="Sitios culturales en la selección">🏛️ <strong id="chip-cultural-count">0</strong> Cult.</span>
+                        <span class="chip-item natural" title="Sitios naturales en la selección">🌿 <strong id="chip-natural-count">0</strong> Nat.</span>
+                        <span class="chip-item mixed" title="Sitios mixtos en la selección">🌐 <strong id="chip-mixed-count">0</strong> Mixt.</span>
+                        <span class="chip-item danger" title="Sitios en peligro en la selección">⚠️ <strong id="chip-danger-count">0</strong> Peligro</span>
+                    </div>
+
+                    <!-- Selector de ordenación -->
+                    <div class="sort-row">
+                        <label for="sort-select">Ordenar:</label>
+                        <select id="sort-select" class="sort-select">
+                            <option value="year-asc" selected>Año (Más antiguo primero)</option>
+                            <option value="year-desc">Año (Más reciente primero)</option>
+                            <option value="name-asc">Nombre (A → Z)</option>
+                            <option value="country-asc">País (A → Z)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Lista de Sitios -->
+                <div id="sites-list" class="sites-list-container">
+                    <!-- Se rellena dinámicamente con JS -->
+                </div>
+            </section>
+
+            <!-- CONTENIDO PESTAÑA 2: ITINERARIOS (3er SERVICIO) -->
+            <section id="tab-itineraries" class="tab-pane">
+                <div class="itinerary-intro">
+                    <h3>Generador Geoespacial de Rutas</h3>
+                    <p>Calcula el camino óptimo entre dos patrimonios mundiales, seleccionando las paradas más cercanas en segundo plano mediante el <strong>3er Servicio (Worker)</strong>.</p>
+                </div>
+
+                <form id="itinerary-form" class="itinerary-form">
+                    <div class="filter-group">
+                        <label for="itinerary-title">Nombre de la ruta:</label>
+                        <input type="text" id="itinerary-title" placeholder="Ej: Gran Ruta Ibérica" required>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="origin-site-select">Sitio de origen:</label>
+                        <select id="origin-site-select" required>
+                            <option value="">Selecciona origen...</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="dest-site-select">Sitio de destino:</label>
+                        <select id="dest-site-select" required>
+                            <option value="">Selecciona destino...</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="stops-slider">Máximo de paradas intermedias: <strong id="stops-val">4</strong></label>
+                        <input type="range" id="stops-slider" min="1" max="8" value="4">
+                    </div>
+
+                    <button type="submit" id="calculate-route-btn" class="btn-primary">
+                        🚀 Calcular Itinerario Óptimo
+                    </button>
+                </form>
+
+                <div class="itineraries-history">
+                    <h4>Rutas calculadas</h4>
+                    <div id="itineraries-list" class="itineraries-cards-container">
+                        <p class="empty-state">No hay rutas calculadas aún.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CONTENIDO PESTAÑA 3: ESTADÍSTICAS -->
+            <section id="tab-stats" class="tab-pane">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-number" id="stat-total-sites">0</div>
+                        <div class="kpi-label">Patrimonios Totales</div>
+                    </div>
+                    <div class="kpi-card danger">
+                        <div class="kpi-number" id="stat-danger-sites">0</div>
+                        <div class="kpi-label">En Peligro</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-number" id="stat-total-countries">0</div>
+                        <div class="kpi-label">Países con Sitios</div>
+                    </div>
+                </div>
+
+                <div class="stats-section">
+                    <h4>Distribución por Categoría</h4>
+                    <div id="stats-category-bars" class="bars-container"></div>
+                </div>
+
+                <div class="stats-section">
+                    <h4>Sitios por Región</h4>
+                    <div id="stats-region-bars" class="bars-container"></div>
+                </div>
+
+                <div class="stats-section">
+                    <h4>Top 10 Países con Más Patrimonios</h4>
+                    <div id="stats-country-bars" class="bars-container"></div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL: MAPA INTERACTIVO LEAFLET -->
+        <main class="map-wrapper">
+            <div id="map"></div>
+            
+            <!-- Barra de estado / Leyenda flotante -->
+            <div class="map-legend">
+                <span class="legend-item"><span class="dot cultural"></span> Cultural</span>
+                <span class="legend-item"><span class="dot natural"></span> Natural</span>
+                <span class="legend-item"><span class="dot mixed"></span> Mixto</span>
+                <span class="legend-item"><span class="dot danger"></span> En Peligro</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DE DETALLE DEL PATRIMONIO -->
+    <div id="detail-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <button id="close-modal-btn" class="modal-close">&times;</button>
+            
+            <!-- Galería Fotográfica de Wikipedia / Wikimedia -->
+            <div class="modal-gallery-container" id="modal-gallery-container">
+                <div class="gallery-main-view">
+                    <img id="modal-main-img" src="" alt="Fotografía del patrimonio">
+                    <div class="gallery-nav-overlay">
+                        <button type="button" class="gallery-nav-btn prev" id="gallery-prev-btn" title="Foto anterior">‹</button>
+                        <span class="gallery-counter-badge" id="gallery-counter">1 / 1</span>
+                        <button type="button" class="gallery-nav-btn next" id="gallery-next-btn" title="Foto siguiente">›</button>
+                    </div>
+                    <div id="modal-photo-placeholder" class="gallery-placeholder">
+                        <span>🏛️ Cargando fotos oficiales...</span>
+                    </div>
+                </div>
+                <!-- Tira horizontal de miniaturas -->
+                <div class="gallery-thumbnails-strip" id="gallery-thumbnails-strip"></div>
+            </div>
+
+            <div class="modal-header">
+                <span id="modal-category-badge" class="badge">Cultural</span>
+                <span id="modal-danger-badge" class="badge danger hidden">⚠️ EN PELIGRO</span>
+                <h2 id="modal-title">Nombre del Patrimonio</h2>
+                <p id="modal-location" class="location-line">País, Región</p>
+            </div>
+            <div class="modal-body">
+                <div class="modal-meta-grid">
+                    <div class="meta-item">
+                        <span class="meta-label">Año de declaración</span>
+                        <strong id="modal-year">-</strong>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Coordenadas</span>
+                        <strong id="modal-coords">-</strong>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Superficie protegida</span>
+                        <strong id="modal-area">-</strong>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Transfronterizo</span>
+                        <strong id="modal-transboundary">-</strong>
+                    </div>
+                </div>
+                <div class="modal-description">
+                    <h3>Descripción</h3>
+                    <div id="modal-desc-content">Cargando...</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-locate-btn" class="btn-secondary">📍 Centrar en Mapa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Librerías JS: Leaflet y MarkerCluster -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <!-- Script principal de la aplicación -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,69 @@
+version: '3.8'
+
+# ==============================================================================
+# Docker Compose - Entrega Administración de Sistemas (UPV/EHU)
+# Aplicación: Sitios Patrimonio de la Humanidad (UNESCO)
+# Servicios:
+#   1. web: Servidor Web / API (en preparación)
+#   2. db: Servidor PostgreSQL con volumen persistente y script DDL
+#   3. extra-service: Módulo de análisis (en preparación)
+# ==============================================================================
+
+services:
+  # 1. Servicio Web (interfaz accesible desde el navegador)
+  web:
+    build: ./services/web
+    image: ${DOCKERHUB_USERNAME:-unesco}/web-service:latest
+    container_name: unesco-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # 2. Servidor de Base de Datos (PostgreSQL con persistencia obligatoria)
+  db:
+    image: postgres:16-alpine
+    container_name: unesco-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./services/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  # 3. Módulo de análisis (Servicio adicional de libre elección)
+  # extra-service:
+  #   build: ./services/extra-service
+  #   image: ${DOCKERHUB_USERNAME:-unesco}/analisis-service:latest
+  #   restart: unless-stopped
+  #   networks:
+  #     - app-network
+
+volumes:
+  db-data:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
