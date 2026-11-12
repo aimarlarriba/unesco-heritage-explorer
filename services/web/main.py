@@ -1,4 +1,6 @@
 import os
+import re
+import html
 from typing import Optional
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,6 +31,16 @@ class ItineraryRequest(BaseModel):
     origin_site_id: int = Field(..., description="ID del sitio de origen")
     destination_site_id: int = Field(..., description="ID del sitio de destino")
     max_stops: int = Field(default=4, ge=1, le=10, description="Número máximo de paradas intermedias")
+
+
+# Función para sanitizar nombres de sitios (eliminar etiquetas HTML sucias del dataset)
+def clean_site_name(raw_name: str) -> str:
+    if not raw_name:
+        return ""
+    text = html.unescape(raw_name)
+    text = re.sub(r'<br\s*/?>', ' - ', text, flags=re.IGNORECASE)
+    text = re.sub(r'<[^>]+>', ' ', text)
+    return re.sub(r'\s+', ' ', text).strip()
 
 
 # Montar archivos estáticos
@@ -113,8 +125,9 @@ def list_sites(
     params.extend([limit, offset])
 
     sites = db.execute_query(query, tuple(params))
-    # Normalizar danger a boolean si viene como 1/0
+    # Normalizar campos y sanitizar nombres limpios
     for s in sites:
+        s["name"] = clean_site_name(s.get("name", ""))
         s["danger"] = bool(s.get("danger"))
         s["transboundary"] = bool(s.get("transboundary"))
 
@@ -128,6 +141,7 @@ def get_site(site_id: int):
     site = db.execute_query(query, (site_id,), fetch_one=True)
     if not site:
         raise HTTPException(status_code=404, detail="Sitio no encontrado")
+    site["name"] = clean_site_name(site.get("name", ""))
     site["danger"] = bool(site.get("danger"))
     site["transboundary"] = bool(site.get("transboundary"))
     return site
@@ -141,41 +155,32 @@ WIKI_HEADERS = {
     "User-Agent": "UnescoWorldHeritageExplorer/1.0 (https://ehu.eus; student.project@ehu.eus)"
 }
 
-CATEGORY_FALLBACKS = {
-    "Cultural": [
-        "https://images.unsplash.com/photo-1548013146-72479768bada?w=800&q=80",
-        "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=800&q=80"
-    ],
-    "Natural": [
-        "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=800&q=80",
-        "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=800&q=80"
-    ],
-    "Mixed": [
-        "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80",
-        "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&q=80"
-    ]
-}
-
 def fetch_wikipedia_images(raw_name: str, category: str = "Cultural", lat: float = None, lon: float = None):
     import urllib.request, urllib.parse, json
 
-    clean_name = raw_name.split(",")[0].split("(")[0].strip()
+    clean_name = clean_site_name(raw_name)
     best_title = clean_name
     lead_img = None
     gallery = []
 
     # Estrategia 1: Wikipedia Search API para encontrar el artículo oficial exacto
-    # (Resuelve redirecciones y nombres complejos como 'Old City of Dubrovnik' -> 'Dubrovnik')
-    try:
-        search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(clean_name)}&format=json"
-        req = urllib.request.Request(search_url, headers=WIKI_HEADERS)
-        with urllib.request.urlopen(req, timeout=3) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            hits = data.get("query", {}).get("search", [])
-            if hits:
-                best_title = hits[0]["title"]
-    except Exception:
-        pass
+    search_candidates = [clean_name]
+    short_candidate = clean_name.split(",")[0].split(" - ")[0].split("(")[0].strip()
+    if short_candidate and short_candidate != clean_name:
+        search_candidates.append(short_candidate)
+
+    for cand in search_candidates:
+        try:
+            search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(cand)}&format=json"
+            req = urllib.request.Request(search_url, headers=WIKI_HEADERS)
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                hits = data.get("query", {}).get("search", [])
+                if hits:
+                    best_title = hits[0]["title"]
+                    break
+        except Exception:
+            pass
 
     # Estrategia 2: Resumen oficial de Wikipedia con la foto de portada (Lead Image)
     try:
@@ -230,12 +235,6 @@ def fetch_wikipedia_images(raw_name: str, category: str = "Cultural", lat: float
         if g not in all_imgs:
             all_imgs.append(g)
 
-    # Estrategia 5: Fotografía de respaldo temática según categoría si Wikipedia no tiene imágenes
-    if not all_imgs:
-        fallbacks = CATEGORY_FALLBACKS.get(category, CATEGORY_FALLBACKS["Cultural"])
-        all_imgs = list(fallbacks)
-        lead_img = all_imgs[0]
-
     return {
         "lead": lead_img or (all_imgs[0] if all_imgs else None),
         "gallery": all_imgs[:6]
@@ -269,16 +268,17 @@ def get_site_images(site_id: int):
         site.get("longitude")
     )
 
-    # 3. Guardar en la tabla de BBDD persistente para futuras consultas instantáneas
-    try:
-        sql = """
-            INSERT INTO site_images (site_id, lead_img, gallery_json)
-            VALUES (%s, %s, %s)
-            ON CONFLICT (site_id) DO UPDATE SET lead_img = EXCLUDED.lead_img, gallery_json = EXCLUDED.gallery_json
-        """
-        db.execute_statement(sql, (site_id, res["lead"], json.dumps(res["gallery"])))
-    except Exception as e:
-        print(f"Error guardando caché de imagen para sitio {site_id}:", e)
+    # 3. Guardar en la tabla de BBDD persistente solo si se encontró fotografía válida
+    if res.get("lead"):
+        try:
+            sql = """
+                INSERT INTO site_images (site_id, lead_img, gallery_json)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (site_id) DO UPDATE SET lead_img = EXCLUDED.lead_img, gallery_json = EXCLUDED.gallery_json
+            """
+            db.execute_statement(sql, (site_id, res["lead"], json.dumps(res["gallery"])))
+        except Exception as e:
+            print(f"Error guardando caché de imagen para sitio {site_id}:", e)
 
     return res
 

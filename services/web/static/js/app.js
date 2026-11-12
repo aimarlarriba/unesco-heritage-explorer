@@ -5,6 +5,15 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Función de limpieza de etiquetas HTML para títulos de sitios
+    function cleanHtml(str) {
+        if (!str) return '';
+        const temp = document.createElement('div');
+        temp.innerHTML = str;
+        const decoded = temp.textContent || temp.innerText || '';
+        return decoded.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
     // Estado global de la aplicación
     const state = {
         sites: [],
@@ -194,6 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const itinerariesList = document.getElementById('itineraries-list');
 
     // 3. Gestión de Pestañas
+    let statsLoadedOnce = false;
     tabButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-tab');
@@ -205,7 +215,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (targetPane) targetPane.classList.add('active');
 
             if (targetId === 'tab-stats') {
-                loadStats();
+                if (!statsLoadedOnce) {
+                    loadStats();
+                    statsLoadedOnce = true;
+                }
             } else if (targetId === 'tab-itineraries') {
                 loadItineraries();
             }
@@ -233,6 +246,23 @@ document.addEventListener('DOMContentLoaded', () => {
         yearMinSlider.value = min;
         yearMaxSlider.value = max;
 
+        // Gestión dinámica de z-index para evitar que los tiradores se bloqueen al estar juntos
+        if (source === 'sliderMin') {
+            yearMinSlider.style.zIndex = '5';
+            yearMaxSlider.style.zIndex = '3';
+        } else if (source === 'sliderMax') {
+            yearMaxSlider.style.zIndex = '5';
+            yearMinSlider.style.zIndex = '3';
+        } else {
+            if (min > 2000) {
+                yearMinSlider.style.zIndex = '4';
+                yearMaxSlider.style.zIndex = '3';
+            } else {
+                yearMinSlider.style.zIndex = '3';
+                yearMaxSlider.style.zIndex = '4';
+            }
+        }
+
         // Pintar la barra activa entre los dos puntos
         const pctMin = ((min - 1978) / (2021 - 1978)) * 100;
         const pctMax = ((max - 1978) / (2021 - 1978)) * 100;
@@ -242,6 +272,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         state.yearMin = min;
         state.yearMax = max;
+    }
+
+    if (yearMinSlider && yearMaxSlider) {
+        yearMinSlider.addEventListener('mousedown', () => { yearMinSlider.style.zIndex = '5'; yearMaxSlider.style.zIndex = '3'; });
+        yearMaxSlider.addEventListener('mousedown', () => { yearMaxSlider.style.zIndex = '5'; yearMinSlider.style.zIndex = '3'; });
+        yearMinSlider.addEventListener('touchstart', () => { yearMinSlider.style.zIndex = '5'; yearMaxSlider.style.zIndex = '3'; }, { passive: true });
+        yearMaxSlider.addEventListener('touchstart', () => { yearMaxSlider.style.zIndex = '5'; yearMinSlider.style.zIndex = '3'; }, { passive: true });
     }
 
     // 5. Inicialización de Datos
@@ -423,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="site-card-content">
                     <div class="site-card-header">
-                        <span class="site-card-title">${s.name}</span>
+                        <span class="site-card-title">${cleanHtml(s.name)}</span>
                         <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
                             <span class="badge ${catType}">${s.category}</span>
                             ${s.danger ? '<span class="badge danger">⚠️ Peligro</span>' : ''}
@@ -556,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const s = await res.json();
             state.selectedSite = s;
 
-            modalTitle.textContent = s.name;
+            modalTitle.textContent = cleanHtml(s.name);
             modalLocation.textContent = `${s.country} • ${s.region}`;
             modalYear.textContent = s.date_inscribed;
             modalCoords.textContent = `${s.latitude.toFixed(4)}, ${s.longitude.toFixed(4)}`;
@@ -819,14 +856,15 @@ document.addEventListener('DOMContentLoaded', () => {
         destSiteSelect.innerHTML = '<option value="">Selecciona destino...</option>';
 
         sorted.forEach(s => {
+            const cleanTitle = cleanHtml(s.name);
             const opt1 = document.createElement('option');
             opt1.value = s.id;
-            opt1.textContent = `${s.name} (${s.country})`;
+            opt1.textContent = `${cleanTitle} (${s.country})`;
             originSiteSelect.appendChild(opt1);
 
             const opt2 = document.createElement('option');
             opt2.value = s.id;
-            opt2.textContent = `${s.name} (${s.country})`;
+            opt2.textContent = `${cleanTitle} (${s.country})`;
             destSiteSelect.appendChild(opt2);
         });
     }
