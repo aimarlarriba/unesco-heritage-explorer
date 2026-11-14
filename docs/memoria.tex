@@ -1,377 +1,322 @@
 \documentclass[11pt,a4paper]{article}
 
-% ==============================================================================
-% PAQUETES FUNDAMENTALES Y TIPOGRAFÍA ACADÉMICA
-% ==============================================================================
+% --- Paquetes y Tipografía ---
 \usepackage[utf8]{inputenc}
-\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage[spanish,es-tabla]{babel}
 \usepackage[T1]{fontenc}
-\usepackage{mathptmx} % Tipografía estándar Times académica
+\usepackage{mathpazo} % Tipografía Palatino limpia y legible
 \usepackage{microtype}
 \usepackage{setspace}
-\onehalfspacing % Interlineado 1.5 estándar en memorias académicas y TFG
+\onehalfspacing
 
-% ==============================================================================
-% GEOMETRÍA Y MÁRGENES NORMALIZADOS
-% ==============================================================================
+% --- Márgenes y Encabezados ---
 \usepackage[top=2.5cm, bottom=2.5cm, left=3.0cm, right=2.5cm]{geometry}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 
-% Encabezados y pies sobrios de estilo académico
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\textit{Administración de Sistemas --- Curso 2026/2027}}
-\fancyhead[R]{\small\textit{Orquestación con Docker y Kubernetes}}
+\fancyhead[R]{\small\textit{Memoria de Prácticas}}
 \fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
 
-% Formato de secciones sobrio (estándar TFG / artículo de investigación)
-\titleformat{\section}
-  {\normalfont\Large\bfseries}{\thesection.}{0.75em}{}
-\titleformat{\subsection}
-  {\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
-\titleformat{\subsubsection}
-  {\normalfont\normalsize\bfseries}{\thesubsubsection.}{0.5em}{}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection.}{0.75em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
 
-% ==============================================================================
-% TABLAS, FIGURAS Y ELEMENTOS FLOTANTES
-% ==============================================================================
+% --- Tablas y Figuras ---
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{array}
 \usepackage{caption}
-\captionsetup{
-    font=small,
-    labelfont=bf,
-    format=hang,
-    justification=justified,
-    singlelinecheck=false
-}
+\captionsetup{font=small, labelfont=bf}
 
-% ==============================================================================
-% CÓDIGO FUENTE (LISTINGS) EN FORMATO CIENTÍFICO
-% ==============================================================================
+% --- Bloques de Código ---
 \usepackage{listings}
 \usepackage{xcolor}
 
-\definecolor{codebg}{gray}{0.97}
-\definecolor{codegray}{gray}{0.4}
+\definecolor{codebg}{gray}{0.96}
+\definecolor{codegray}{gray}{0.45}
 
 \lstset{
     basicstyle=\ttfamily\footnotesize,
     backgroundcolor=\color{codebg},
-    frame=lines,
-    framerule=0.6pt,
-    rulecolor=\color{black},
+    frame=single,
+    rulecolor=\color{gray!30},
     numbers=left,
     numberstyle=\tiny\color{codegray},
-    stepnumber=1,
-    numbersep=8pt,
     breaklines=true,
     breakatwhitespace=true,
     tabsize=2,
     showstringspaces=false,
-    captionpos=b,
     keepspaces=true
 }
 
-% ==============================================================================
-% HIPERVÍNCULOS
-% ==============================================================================
+% --- Enlaces ---
 \usepackage{hyperref}
 \hypersetup{
     colorlinks=true,
     linkcolor=black,
-    citecolor=black,
-    urlcolor=black,
-    pdfborder={0 0 0},
-    pdftitle={Memoria Técnica: Orquestación y Despliegue de Microservicios},
+    urlcolor=blue!70!black,
+    pdftitle={Memoria de Practicas - Administracion de Sistemas},
     pdfauthor={Aimar Larriba}
 }
 
 % ==============================================================================
-% CUERPO DEL DOCUMENTO
+% DOCUMENTO
 % ==============================================================================
 \begin{document}
 
-% ------------------------------------------------------------------------------
-% PORTADA OFICIAL TIPO TFG / PROYECTO DE INVESTIGACIÓN
-% ------------------------------------------------------------------------------
+% --- PORTADA ---
 \begin{titlepage}
     \centering
-    \vspace*{1.0cm}
+    \vspace*{1.5cm}
     
-    {\scshape\Large Universidad del País Vasco / Euskal Herriko Unibertsitatea}\\[0.3cm]
-    {\scshape\large Escuela de Ingeniería de Bilbao / Bilboko Ingeniaritza Eskola}\\[0.2cm]
-    {\scshape\small Grado en Ingeniería Informática de Gestión y Sistemas de Información}\\[2.5cm]
+    {\Large\textbf{Universidad del País Vasco / Euskal Herriko Unibertsitatea}}\\[0.2cm]
+    {\large Escuela de Ingeniería de Bilbao}\\[0.2cm]
+    {\normalsize Grado en Ingeniería Informática}\\[2.5cm]
     
-    {\LARGE\bfseries MEMORIA TÉCNICA DE PROYECTO}\\[0.6cm]
-    {\Large\bfseries Diseño, Implementación y Orquestación de una Arquitectura de Microservicios con Persistencia de Datos y Autoescalado Horizontal}\\[0.4cm]
-    {\normalsize\itshape Caso de estudio: Plataforma de computación geoespacial y catalogación de datos abiertos (UNESCO World Heritage)}\\[2.5cm]
+    {\huge\textbf{UNESCO Heritage Explorer}}\\[0.5cm]
+    {\Large\textbf{Memoria de Prácticas: Orquestación con Docker y Kubernetes}}\\[2cm]
     
-    \begin{minipage}{0.85\textwidth}
+    \begin{minipage}{0.8\textwidth}
         \begin{flushleft}
-            \textbf{Asignatura:} Administración de Sistemas\\
-            \textbf{Curso Académico:} 2026 / 2027\\
-            \textbf{Autor:} Aimar Larriba\\
-            \textbf{Profesor Evaluador:} Unai López Novoa (\texttt{ulopeznovoa})\\[0.3cm]
-            \textbf{Repositorio Privado:} \url{https://github.com/aimarlarriba/unesco-heritage-explorer}
+            \textbf{Asignatura:} Administración de Sistemas (Curso 2026/2027)\\[0.2cm]
+            \textbf{Estudiante:} Aimar Larriba\\[0.2cm]
+            \textbf{Profesor evaluador:} Unai López Novoa (\texttt{ulopeznovoa})\\[0.2cm]
+            \textbf{Repositorio GitHub (Privado):}\\
+            \url{https://github.com/aimarlarriba/unesco-heritage-explorer}
         \end{flushleft}
     \end{minipage}
     
     \vfill
-    {\small Bilbao, Noviembre de 2026}
+    {\normalsize Noviembre de 2026}
 \end{titlepage}
 
-% ------------------------------------------------------------------------------
-% ÍNDICE GENERAL
-% ------------------------------------------------------------------------------
-\thispagestyle{empty}
+% --- ÍNDICE ---
 \tableofcontents
 \newpage
-\setcounter{page}{1}
 
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 1. DESCRIPCIÓN Y MOTIVACIÓN
-% ------------------------------------------------------------------------------
-\section{Descripción y motivación del proyecto}
+% ==============================================================================
+\section{Descripción y motivación}
 
-\subsection{Descripción general del sistema}
-El presente trabajo aborda el diseño, desarrollo e implantación de una infraestructura integral basada en microservicios contenerizados, orientada al procesamiento, persistencia y análisis geoespacial de grandes conjuntos de datos abiertos. La solución implementada articula tres componentes de cómputo independientes y altamente cohesionados: una interfaz web con API REST sincrónica desarrollada en Python bajo el framework FastAPI, un gestor de bases de datos relacionales estructurado sobre PostgreSQL 16 provisto de almacenamiento persistente, y un tercer microservicio desacoplado consistente en un motor analítico (\textit{worker}) en segundo plano orientado a la resolución de problemas de optimización de rutas mediante aproximaciones heurísticas del Problema del Viajante de Comercio (\textit{Travelling Salesperson Problem}, TSP) y cálculo de distancias esféricas sobre el elipsoide terrestre empleando la formulación de Haversine.
+\subsection{Descripción de la aplicación}
+Para esta entrega he desarrollado una aplicación web llamada \textbf{UNESCO Heritage Explorer}. La idea principal es ofrecer una herramienta visual e interactiva para consultar y explorar todos los sitios declarados Patrimonio de la Humanidad por la UNESCO en el mundo, además de incluir un planificador inteligente de rutas culturales.
 
-La plataforma permite a los usuarios consultar y realizar búsquedas de alta precisión sobre un catálogo global de más de 1.150 bienes patrimoniales clasificados por la UNESCO. Se proporciona un entorno visual enriquecido mediante la biblioteca cartográfica Leaflet.js con agrupación dinámica de marcadores (\textit{marker clustering}), filtrado jerárquico multinivel por regiones geográficas continentales y estados soberanos, así como un mecanismo de resolución fonética de consultas textuales insensible a caracteres diacríticos, mayúsculas y variantes idiomáticas español-inglés. Asimismo, se incorpora un sistema de sincronización asíncrona de recursos multimedia que consulta la API pública de Wikimedia Commons para proveer material fotográfico y descriptivo en tiempo de ejecución.
+La aplicación está dividida en tres microservicios desacoplados:
+\begin{enumerate}
+    \item \textbf{Servicio Web (Frontend y API REST):} Desarrollado con FastAPI (Python 3.12) en el backend y una interfaz web en HTML, CSS y JavaScript con la biblioteca Leaflet.js. La web muestra un mapa mundial con todos los monumentos agrupados en clústeres dinámicos. Incluye un buscador en tiempo real insensible a mayúsculas y acentos (con sugerencias automáticas y traducción de países español-inglés), filtros por región continental y país, y un filtro específico para ver qué monumentos están catalogados como ``en peligro'' (\textit{In Danger}). Al pulsar sobre cualquier sitio, se abre una ficha con su historia y una galería fotográfica que se descarga al momento conectando con la API de Wikipedia.
+    \item \textbf{Servidor de Base de Datos:} Utiliza PostgreSQL 16 sobre Alpine Linux. Almacena las tablas de monumentos (1.155 sitios), el histórico de rutas solicitadas y la caché de imágenes. Toda la información de la base de datos se guarda en un volumen persistente para que no se pierda al reiniciar o borrar los contenedores.
+    \item \textbf{Tercer Servicio (Worker de cálculo geoespacial):} Es un proceso en segundo plano en Python que se encarga de calcular rutas optimizadas entre dos monumentos. Cuando el usuario pide una ruta desde la web, indica un origen, un destino y cuántas paradas intermedias quiere hacer (por ejemplo, entre 1 y 8 paradas). La web guarda la petición en PostgreSQL con estado \texttt{PENDING}. El worker, que está escuchando la base de datos, recoge el trabajo, busca qué patrimonios relevantes quedan de camino usando la fórmula de Haversine para distancias esféricas, resuelve el orden óptimo de visita (aproximando el problema del viajante / TSP) y guarda la ruta en formato GeoJSON marcándola como \texttt{COMPLETED}. La web detecta el cambio y dibuja el itinerario sobre el mapa con una línea de color y chinchetas numeradas.
+\end{enumerate}
 
-Como valor técnico diferencial, la arquitectura implementa un planificador de itinerarios culturales que delega el cómputo intensivo en el servicio \textit{worker}. El usuario define un punto de origen, un destino y una cuota máxima de paradas intermedias de interés. La solicitud se persiste de forma transaccional en PostgreSQL con estado encolado (\texttt{PENDING}), permitiendo al \textit{worker} reclamar el trabajo mediante cerrojos a nivel de fila, seleccionar de manera ponderada los sitios patrimoniales de mayor relevancia dentro del cono geográfico de desplazamiento y calcular la ordenación de menor coste métrico. Una vez finalizada la computación, el estado se actualiza a \texttt{COMPLETED} y la geometría vectorial es devuelta al navegador sin bloquear el hilo principal de atención HTTP ni degradar la experiencia de usuario.
+\subsection{Motivación del trabajo}
+Elegí esta temática porque me parecía un proyecto mucho más interesante y visual que el típico CRUD básico. El catálogo de la UNESCO tiene más de mil sitios repartidos por todo el mundo con coordenadas reales, descripciones históricas y clasificaciones de riesgo que daban mucho juego para crear una aplicación práctica.
 
-\subsection{Motivación y justificación técnica}
-La motivación de este trabajo radica en la necesidad de aplicar metodologías modernas de ingeniería de sistemas, contenedores ligeros e Infraestructura como Código (IaC) a un escenario verosímil de ciencia de datos y visualización espacial. El volumen y la dispersión geográfica de los datos del Patrimonio Mundial de la UNESCO presentan un reto técnico de modelado relacional, indexación espacial y procesamiento desacoplado que resulta idóneo para analizar en profundidad las diferencias operativas entre herramientas de orquestación de nivel de desarrollo (\textbf{Docker Compose}) y plataformas empresariales de orquestación en clúster (\textbf{Kubernetes}).
+Desde el punto de vista de la asignatura de Administración de Sistemas, este proyecto encajaba muy bien con los objetivos de la práctica por varios motivos. En primer lugar, requería gestionar persistencia real en PostgreSQL con un dataset de cierto volumen que debía estar cargado desde el primer arranque. En segundo lugar, el cálculo de rutas y distancias entre coordenadas es una tarea pesada que no tenía sentido ejecutar en el hilo principal del servidor web; separarla en un microservicio \textit{worker} independiente me permitió simular un flujo de trabajo realista de procesamiento asíncrono en segundo plano. Por último, tener tres servicios con roles tan claros (web de cara al usuario, base de datos interna y worker de cálculo) resultaba perfecto para comparar cómo se gestionan las redes, volúmenes y dependencias tanto en Docker Compose como en Kubernetes, aplicando buenas prácticas de seguridad como no ejecutar nada como root y configurar autoescalado con HPA.
 
-Asimismo, la elección temática responde a la relevancia crítica de democratizar y preservar el conocimiento sobre monumentos y reservas naturales sometidas a amenazas por impacto antrópico, cambio climático y conflictos internacionales. Diseñar una plataforma resiliente y tolerante a fallos que categorice visualmente los bienes en peligro de desaparición (\textit{In Danger}) permite validar empíricamente aspectos fundamentales de la disciplina de administración de sistemas, tales como el diseño de políticas de ciclo de vida, la gestión estricta de privilegios de usuario en contenedores (\textit{least privilege}), la persistencia física desacoplada del cómputo y el autoescalado horizontal reactivo ante fluctuaciones de carga de trabajo.
-
-\vspace{0.4cm}
-\noindent\textbf{Localización del código fuente:}\\
+\vspace{0.3cm}
+\noindent\textbf{Repositorio del proyecto (Privado):}\\
 \url{https://github.com/aimarlarriba/unesco-heritage-explorer}\\
-\textit{Repositorio de acceso privado; permiso de colaborador asignado al usuario docente \texttt{ulopeznovoa}.}
+\textit{Acceso de colaborador otorgado al usuario del profesor: \texttt{ulopeznovoa}.}
 
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 2. FUENTE DE DATOS
-% ------------------------------------------------------------------------------
-\section{Fuente de datos y modelado relacional}
+% ==============================================================================
+\section{Fuente de datos}
 
-\subsection{Origen y especificación del conjunto de datos}
-Para el desarrollo de la solución se ha empleado el repositorio público oficial \textit{UNESCO World Heritage Sites (tangibles) 2021}, disponible a través de Kaggle Open Datasets (\url{https://www.kaggle.com/datasets/arashnic/world-heritage-sites-unesco}) y contrastado con el catálogo digital del Centro del Patrimonio Mundial de la UNESCO (\url{https://whc.unesco.org/en/list/}).
+\begin{itemize}
+    \item \textbf{Nombre del dataset:} UNESCO World Heritage Sites (tangibles) 2021.
+    \item \textbf{Origen y enlace público:} Kaggle Open Datasets\\
+    \url{https://www.kaggle.com/datasets/arashnic/world-heritage-sites-unesco}
+    \item \textbf{Descripción:} El dataset contiene 1.155 registros en formato CSV con todos los bienes tangibles de la UNESCO hasta 2021. Cada fila incluye el nombre del sitio, descripción, año de inscripción, si está en peligro (\texttt{danger}), coordenadas (latitud y longitud), hectáreas, categoría (Cultural, Natural o Mixto), país, región geográfica y si es transfronterizo.
+    \item \textbf{Carga en la base de datos:} Limpié el archivo CSV eliminando etiquetas HTML residuales en los nombres y generé los scripts SQL de inicialización en \texttt{services/db/init/} (\texttt{01-create-tables.sql} y \texttt{02-populate-data.sql}). Creé índices en PostgreSQL en las columnas más consultadas (\texttt{country}, \texttt{category}, \texttt{region}, \texttt{danger}) para que las búsquedas en la web fueran instantáneas.
+\end{itemize}
 
-El conjunto de datos original está compuesto por 1.155 instancias georreferenciadas que abarcan la totalidad de los bienes tangibles catalogados hasta el año 2021. Cada registro se estructura en torno a 14 variables esenciales: identificador entero, denominación oficial (\texttt{name}), resumen descriptivo (\texttt{short\_description}), año de declaración (\texttt{date\_inscribed}), indicador booleano de riesgo (\texttt{danger}), año de exclusión de la lista de peligro (\texttt{date\_end}), longitud y latitud en grados decimales (\texttt{longitude}, \texttt{latitude}), extensión en hectáreas (\texttt{area\_hectares}), categoría tipológica (\texttt{category}: Cultural, Natural o Mixto), país soberano (\texttt{country}), macro-región geográfica (\texttt{region}), código alfanumérico ISO-3166-1 alfa-2 (\texttt{iso\_code}) e indicador de propiedad transfronteriza (\texttt{transboundary}).
-
-\subsection{Estrategia de ingestión y persistencia inicial}
-Los datos tabulares fueron normalizados y preprocesados para eliminar artefactos sintácticos y etiquetas HTML incrustadas en el texto descriptivo. La ingestión se formalizó en sentencias DDL y DML estándar de PostgreSQL contenidas en \texttt{services/db/init/} (\texttt{01-create-tables.sql} y \texttt{02-populate-data.sql}), incorporando índices B-tree sobre los campos más frecuentados en las cláusulas de consulta (\texttt{country}, \texttt{category}, \texttt{region}, \texttt{date\_inscribed} y \texttt{danger}), optimizando los planes de ejecución del motor de base de datos.
-
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 3. LISTADO DE TAREAS REALIZADAS
-% ------------------------------------------------------------------------------
-\section{Relación de requisitos y tareas abordadas}
-
-En la Tabla~\ref{tab:tareas} se desglosa el cumplimiento de los requerimientos formales especificados en el pliego de condiciones de la asignatura, abarcando la totalidad de los hitos obligatorios para la superación de la práctica junto con los módulos optativos avanzados.
+% ==============================================================================
+\section{Listado de tareas realizadas}
 
 \begin{table}[h!]
 \centering
 \small
 \begin{tabularx}{\textwidth}{p{7.5cm}ccX}
 \toprule
-\textbf{Descripción del Hito / Tarea} & \textbf{Carácter} & \textbf{Estado} & \textbf{Detalles Técnicos y Métricas} \\
+\textbf{Tarea} & \textbf{Tipo} & \textbf{Hecha} & \textbf{Observaciones} \\
 \midrule
-Aplicación web interactiva completa & Obligatorio & \textbf{Sí} & FastAPI + Leaflet en puerto 8080 con motor de búsqueda y filtros. \\
-Imágenes de contenedores en Docker Hub & Obligatorio & \textbf{Sí} & 3 imágenes públicas compiladas y disponibles en \texttt{hub.docker.com/u/aimarlarriba}. \\
-Entorno Docker Compose funcional & Obligatorio & \textbf{Sí} & Orquestación con red puente aislada y volumen nominal \texttt{db-data}. \\
+Aplicación web funcional en navegador & Obligatoria & \textbf{Sí} & FastAPI + Leaflet en puerto 8080 con mapa, filtros y rutas. \\
+Imágenes subidas a Docker Hub & Obligatoria & \textbf{Sí} & 3 imágenes públicas en \texttt{hub.docker.com/u/aimarlarriba}. \\
+Despliegue con Docker Compose y persistencia & Obligatoria & \textbf{Sí} & \texttt{docker-compose.yml} con volumen nominal \texttt{db-data}. \\
 \midrule
-Despliegue formal en Kubernetes (+3 pts) & Opcional & \textbf{Sí} & Manifiestos con objetos \texttt{Deployment}, \texttt{Service}, \texttt{ConfigMap} y \texttt{Secret}. \\
-Persistencia de datos en Kubernetes & Opcional & \textbf{Sí} & Implementación con \texttt{PersistentVolume} y \texttt{PersistentVolumeClaim}. \\
-Microservicio adicional desacoplado (+1 pto) & Opcional & \textbf{Sí} & Worker en segundo plano comunicado bidireccionalmente con PostgreSQL. \\
-Funcionalidades avanzadas de K8s (+1 pto) & Opcional & \textbf{Sí} & Autoescalado elástico HPA, Ingress controller y políticas de red NetworkPolicy. \\
+Despliegue en Kubernetes con Deployments (+3 pts) & Opcional & \textbf{Sí} & Manifiestos completos en \texttt{k8s/} con Deployments y Services. \\
+Persistencia de BBDD en Kubernetes & Opcional & \textbf{Sí} & Gestionada con \texttt{PersistentVolume} y PVC. \\
+Servicio adicional funcional y comunicado (+1 pto) & Opcional & \textbf{Sí} & Worker geoespacial de cálculo de rutas en segundo plano. \\
+Funcionalidades avanzadas de Kubernetes (+1 pto) & Opcional & \textbf{Sí} & HPA (autoescalado de 2 a 5 réplicas), Ingress y NetworkPolicy. \\
 \bottomrule
 \end{tabularx}
-\caption{Resumen de requisitos obligatorios y tareas adicionales implementadas.}
-\label{tab:tareas}
+\caption{Resumen de las tareas obligatorias y opcionales realizadas.}
 \end{table}
 
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 4. ARQUITECTURA DE LA APLICACIÓN
-% ------------------------------------------------------------------------------
-\section{Arquitectura global del sistema}
+% ==============================================================================
+\section{Arquitectura de la aplicación}
 
-El diseño de la aplicación responde a un patrón desacoplado basado en microservicios, asegurando la separación estricta de responsabilidades, la contención de fallos y la capacidad de escalado independiente de cada elemento de cómputo.
+La aplicación está organizada en tres servicios independientes:
 
 \begin{figure}[h!]
 \centering
-\begin{minipage}{0.95\textwidth}
 \small
 \begin{verbatim}
-                 +---------------------------------------------+
-                 |            Navegador del Usuario            |
-                 +---------------------------------------------+
-                                        | (HTTP: 8080 / NodePort: 30080)
-                                        v
-                 +---------------------------------------------+
-                 |       1. Servicio Web (FastAPI / Uvicorn)   |
-                 |      - Endpoints REST (/api/sites, etc.)    |
-                 |      - Frontend Leaflet.js + Dashboard      |
-                 +---------------------------------------------+
-                        |                               ^
-        (Escritura ruta |                               | (Lectura estado
-         status=PENDING)|                               |  y ruta calculada)
-                        v                               |
-+---------------------------------------------------------------+
-|             2. Servidor de Base de Datos (PostgreSQL 16)      |
-|  - Tablas: heritage_sites, itineraries, site_images           |
-|  - Almacenamiento: Volumen persistente (db-data / PV-PVC)     |
-+---------------------------------------------------------------+
-                        ^
-                        | (Polling transaccional: jobs PENDING /
-                        |  Cálculo TSP y actualización a COMPLETED)
-                        v
-+---------------------------------------------------------------+
-|         3. Servicio Adicional (Worker Geoespacial Python)     |
-|  - Algoritmo de distancia esférica Haversine                  |
-|  - Selección heurística de paradas por relevancia cultural    |
-|  - Optimización TSP de orden de visita                        |
-+---------------------------------------------------------------+
+       [ Navegador del usuario ]
+                   |
+                   | HTTP (puerto 8080 / NodePort 30080)
+                   v
+       +-----------------------+
+       |   1. Servicio Web     |  (FastAPI + Leaflet.js)
+       +-----------------------+
+              |           ^
+    Encola ruta           | Lee estado
+    status=PENDING        | y GeoJSON calculado
+              v           |
+       +-----------------------+
+       |  2. Base de Datos     |  (PostgreSQL 16 + Volumen persistente)
+       +-----------------------+
+              ^
+              | Polling cada 3 seg (procesa PENDING y actualiza a COMPLETED)
+              v
+       +-----------------------+
+       |   3. Worker Rutas     |  (Cálculo Haversine + TSP)
+       +-----------------------+
 \end{verbatim}
-\end{minipage}
-\caption{Diagrama de arquitectura del sistema, entidades de servicio y canales de comunicación.}
-\label{fig:arquitectura}
+\caption{Diagrama de arquitectura y flujo de comunicación entre servicios.}
 \end{figure}
 
-\subsection{Especificación técnica de microservicios}
-\begin{enumerate}
-    \item \textbf{Microservicio de Presentación y API Web (\texttt{services/web}):} Desarrollado sobre Python 3.12 utilizando el framework FastAPI y servido mediante Uvicorn. Actúa como capa de entrada a la lógica de negocio, exponiendo recursos RESTful para consulta de registros, filtrado geoespacial y gestión de peticiones de cálculo de itinerarios. El contenedor opera bajo el contexto de seguridad de un usuario sin privilegios (\texttt{appuser}, UID 1000).
-    \item \textbf{Microservicio de Persistencia (\texttt{services/db}):} Instancia de PostgreSQL 16 construida a partir de una imagen base optimizada sobre Alpine Linux. Custodia el modelo de datos relacional particionado en tres esquemas funcionales: entidades patrimoniales (\texttt{heritage\_sites}), encolado de itinerarios (\texttt{itineraries}) y almacenamiento en caché de imágenes (\texttt{site\_images}). Incorpora persistencia mediante volúmenes físicos montados en \texttt{/var/lib/postgresql/data}.
-    \item \textbf{Microservicio de Cómputo Analítico (\texttt{services/extra-service}):} Proceso autónomo desacoplado que opera en régimen de sondeo no bloqueante contra la base de datos. Detecta solicitudes con estado \texttt{PENDING}, ejecuta la heurística de optimización de paradas intermedias de interés y resuelve la ordenación métrica de recorrido (TSP) a través de distancias ortodrómicas esféricas. Los resultados se serializan en estructuras GeoJSON/JSONB y se consolidan en la base de datos marcando el registro como \texttt{COMPLETED}.
-\end{enumerate}
+\begin{itemize}
+    \item \textbf{Servicio Web (\texttt{services/web}):} Es el backend en FastAPI y el frontend estático. Atiende las peticiones de los usuarios, consulta la base de datos para los filtros y encola las peticiones de rutas. Se ejecuta con el usuario sin privilegios \texttt{appuser} (UID 1000).
+    \item \textbf{Servidor de BBDD (\texttt{services/db}):} PostgreSQL 16 sobre Alpine. Guarda los patrimonios, las rutas y la caché de imágenes. Solo escucha en la red interna del clúster (o en \texttt{127.0.0.1} en Compose) para no exponer el puerto 5432 al exterior.
+    \item \textbf{Tercer Servicio (\texttt{services/extra-service}):} Worker en Python que se comunica con PostgreSQL. Revisa periódicamente si hay rutas pendientes, selecciona los mejores monumentos de camino y calcula el recorrido óptimo.
+\end{itemize}
 
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 5. IMPLEMENTACIÓN CON DOCKER Y DOCKER COMPOSE
-% ------------------------------------------------------------------------------
+% ==============================================================================
 \section{Implementación con Docker y Docker Compose}
 
-\subsection{Imágenes de contenedor en repositorio público}
-Conforme a las directrices de la práctica, las imágenes construidas han sido publicadas en el registro público oficial Docker Hub bajo las siguientes ubicaciones unívocas:
+\subsection{Imágenes en Docker Hub}
+He creado y subido las siguientes tres imágenes públicas a mi cuenta de Docker Hub:
 \begin{itemize}
-    \item \textbf{Servicio Web:} \url{https://hub.docker.com/r/aimarlarriba/web-service}
-    \item \textbf{Servicio Worker:} \url{https://hub.docker.com/r/aimarlarriba/extra-service}
-    \item \textbf{Servicio Base de Datos:} \url{https://hub.docker.com/r/aimarlarriba/db-service}
+    \item \textbf{Web:} \url{https://hub.docker.com/r/aimarlarriba/web-service}
+    \item \textbf{Worker:} \url{https://hub.docker.com/r/aimarlarriba/extra-service}
+    \item \textbf{Base de Datos:} \url{https://hub.docker.com/r/aimarlarriba/db-service}
 \end{itemize}
 
-\subsection{Análisis técnico de los archivos Dockerfile}
-El diseño de los archivos de definición de imagen se ha regido por principios de seguridad, reproducibilidad y reducción de la superficie de ataque:
+\subsection{Descripción de los Dockerfile}
 \begin{itemize}
-    \item \textbf{\texttt{services/web/Dockerfile}:} Emplea la distribución base oficial \texttt{python:3.12-slim}. Sigue una estrategia de construcción en capas ordenadas por volatilidad, copiando primero el manifiesto de requerimientos (\texttt{requirements.txt}) e instalando librerías con el modificador \texttt{--no-cache-dir}. Instala la utilidad \texttt{curl} con \texttt{--no-install-recommends} exclusivamente para posibilitar comprobaciones periódicas de estado (\texttt{HEALTHCHECK}) contra el endpoint interno \texttt{/health}. Seguidamente, crea un usuario no interactivo (\texttt{appuser}, UID 1000), transfiere la propiedad del directorio de trabajo mediante \texttt{chown} y cambia de contexto de ejecución antes de arrancar Uvicorn.
-    \item \textbf{\texttt{services/extra-service/Dockerfile}:} Implementa un contenedor compacto para el proceso worker. Se establecen las variables de entorno \texttt{PYTHONDONTWRITEBYTECODE=1} y \texttt{PYTHONUNBUFFERED=1} para impedir escrituras accidentales y forzar el volcado inmediato de trazas a la salida estándar del demonio de Docker. Opera igualmente bajo el usuario seguro \texttt{appuser}.
-    \item \textbf{\texttt{services/db/Dockerfile}:} Extiende \texttt{postgres:16-alpine} copiando el esquema DDL y el conjunto de datos directamente al directorio \texttt{/docker-entrypoint-initdb.d/}. Esta aproximación confiere portabilidad absoluta a la imagen, permitiendo que cualquier entorno levante la base de datos sin depender de volúmenes de código compartidos desde el host.
+    \item \textbf{\texttt{services/web/Dockerfile}:} Usa \texttt{python:3.12-slim}. Primero copia \texttt{requirements.txt} e instala las dependencias con \texttt{--no-cache-dir} para aprovechar la caché de capas de Docker. Instala \texttt{curl} para poder hacer el \texttt{HEALTHCHECK}. Crea el usuario \texttt{appuser} (UID 1000) y le da permisos a la carpeta \texttt{/app} con \texttt{chown} para no correr como root.
+    \item \textbf{\texttt{services/extra-service/Dockerfile}:} Imagen ligera para el worker con \texttt{python:3.12-slim}. Instala \texttt{psycopg2-binary}, usa \texttt{appuser} y arranca el script \texttt{worker.py}.
+    \item \textbf{\texttt{services/db/Dockerfile}:} Extiende \texttt{postgres:16-alpine} y copia los scripts SQL en \texttt{/docker-entrypoint-initdb.d/}. Así la imagen de BBDD es totalmente autónoma y no necesita montar carpetas locales para cargar los datos.
 \end{itemize}
 
-\subsection{Orquestación con \texttt{docker-compose.yml}}
-La definición del entorno multicontenedor se estructura bajo la versión 3.8 de Compose:
+\subsection{Descripción de \texttt{docker-compose.yml}}
 \begin{itemize}
-    \item \textbf{Segmentación de red (\texttt{app-network}):} Red interna de tipo puente (\textit{bridge}) que aísla los tres servicios del tráfico de la máquina anfitriona. La resolución entre microservicios opera mediante el servidor DNS integrado de Docker, refiriéndose a las entidades por su nombre de servicio (\texttt{web}, \texttt{db}, \texttt{extra-service}).
-    \item \textbf{Persistencia física (\texttt{db-data}):} Volumen nominal administrado por el subsistema de Docker montado en \texttt{/var/lib/postgresql/data}, desacoplando de forma íntegra la vida útil de los datos de la existencia de los contenedores.
-    \item \textbf{Control de dependencias y pruebas de salud:} Se establece una política de arranque condicional mediante \texttt{depends\_on} con regla \texttt{condition: service\_healthy} vinculada al comando \texttt{pg\_isready -U \$\{DB\_USER\} -d \$\{DB\_NAME\}}. Esto previene fallos por condiciones de carrera durante la inicialización del motor relacional.
-    \item \textbf{Protección de interfaces de red:} Para mitigar riesgos de seguridad en máquinas virtuales remotas (como Google Cloud Platform), el puerto de PostgreSQL se enlaza de forma estricta a la interfaz de bucle invertido \texttt{127.0.0.1:\$\{DB\_PORT:-5432\}:5432}, impidiendo accesos desde redes externas no autenticadas.
+    \item \textbf{Redes:} Crea una red de tipo bridge llamada \texttt{app-network}. Los contenedores se comunican entre sí por su nombre de servicio (\texttt{web}, \texttt{db}, \texttt{extra-service}) usando el DNS interno de Docker.
+    \item \textbf{Persistencia:} El servicio \texttt{db} usa un volumen nominal llamado \texttt{db-data} montado en \texttt{/var/lib/postgresql/data}. Los datos no se borran al hacer \texttt{docker compose down}.
+    \item \textbf{Healthcheck y arranque ordenado:} PostgreSQL tiene un healthcheck con \texttt{pg\_isready}. Tanto el servicio web como el worker tienen configurado \texttt{depends\_on} con \texttt{condition: service\_healthy}, de modo que no arrancan hasta que la base de datos está 100\% lista para aceptar conexiones.
+    \item \textbf{Seguridad:} El puerto de la base de datos está mapeado a \texttt{127.0.0.1:5432:5432} en vez de abrirse a \texttt{0.0.0.0}, evitando que PostgreSQL quede expuesto a internet si se prueba en una máquina virtual en la nube (como GCP).
 \end{itemize}
 
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 6. IMPLEMENTACIÓN CON KUBERNETES
-% ------------------------------------------------------------------------------
-\section{Implementación y despliegue en Kubernetes}
+% ==============================================================================
+\section{Implementación con Kubernetes}
 
-\subsection{Plataforma de ejecución y criterios de diseño}
-El despliegue en clúster se ha formalizado mediante manifiestos declarativos nativos compatibles tanto con distribuciones locales ligeras (\textbf{Minikube} y \textbf{K3s}) como con plataformas gestionadas de computación en la nube (\textbf{Google Kubernetes Engine - GKE}). Se seleccionó Minikube/K3s para el entorno de desarrollo y pruebas debido a su determinismo, facilidad de auditoría y compatibilidad directa con aprovisionamiento de volúmenes persistentes locales.
+\subsection{Plataforma elegida y justificación}
+Para las pruebas de Kubernetes he utilizado **Minikube** (y es compatible con K3s y Google Kubernetes Engine - GKE). Elegí Minikube para el desarrollo porque es la plataforma estándar recomendada en la asignatura, consume pocos recursos en local y permite probar de forma sencilla el aprovisionamiento de volúmenes persistentes y el acceso por \texttt{NodePort}.
 
-\subsection{Catálogo de objetos de Kubernetes utilizados}
-La arquitectura en Kubernetes traduce fielmente la topología de Docker Compose mediante objetos declarativos organizados modularmente en el directorio \texttt{k8s/}:
+\subsection{Objetos de Kubernetes utilizados (\texttt{k8s/})}
+He estructurado los manifiestos en carpetas según el tipo de recurso:
 \begin{enumerate}
-    \item \textbf{Capa de Configuración y Secretos (\texttt{k8s/config/}):}
+    \item \textbf{Configuración y Secretos (\texttt{k8s/config/}):}
     \begin{itemize}
-        \item \texttt{ConfigMap} (\texttt{unesco-config}): Centraliza parámetros operacionales no sensibles (\texttt{DB\_HOST=db-service}, puertos de escucha y frecuencias de sondeo).
-        \item \texttt{Secret} (\texttt{unesco-secret}): Custodia credenciales de acceso a la base de datos bajo codificación Base64, evitando volcados involuntarios en texto plano en el control de versiones.
-        \item \texttt{ConfigMap} (\texttt{db-init-scripts}): Declara el script DDL de creación de tablas para garantizar compatibilidad con despliegues directos sobre imágenes genéricas.
+        \item \texttt{configmap.yaml} (\texttt{unesco-config}): Variables como \texttt{DB\_HOST=db-service}, puertos y nombres de BBDD.
+        \item \texttt{secret.yaml} (\texttt{unesco-secret}): Usuario y contraseña de PostgreSQL codificados en Base64 para no dejarlos en texto plano.
+        \item \texttt{db-init-configmap.yaml}: Script DDL de tablas para crear el esquema en caso de usar la imagen base oficial.
     \end{itemize}
-    \item \textbf{Capa de Almacenamiento Persistente (\texttt{k8s/storage/}):}
+    \item \textbf{Almacenamiento Persistente (\texttt{k8s/storage/}):}
     \begin{itemize}
-        \item \texttt{PersistentVolume} (\texttt{unesco-db-pv}): Provisión de almacenamiento de 2Gi con clase \texttt{standard}, política de reciclado \texttt{Retain} y modo de acceso \texttt{ReadWriteOnce} sobre el nodo anfitrión.
-        \item \texttt{PersistentVolumeClaim} (\texttt{unesco-db-pvc}): Solicitud vinculada de 1Gi que proporciona persistencia física inmutable al microservicio de base de datos.
+        \item \texttt{persistent-volume.yaml} (\texttt{unesco-db-pv}): Volumen de 2Gi con modo \texttt{ReadWriteOnce} y política \texttt{Retain}.
+        \item \texttt{persistent-volume-claim.yaml} (\texttt{unesco-db-pvc}): Petición de 1Gi que se enlaza al PV y se monta en el pod de PostgreSQL para asegurar la persistencia exigida en el enunciado.
     \end{itemize}
-    \item \textbf{Capa de Controladores y Cargas de Trabajo (\texttt{k8s/deployments/}):}
+    \item \textbf{Deployments (\texttt{k8s/deployments/}):}
     \begin{itemize}
-        \item \texttt{db-deployment.yaml}: Controlador \texttt{Deployment} que gestiona el pod de PostgreSQL aplicando estrategia de actualización \texttt{Recreate} para evitar conflictos de concurrencia sobre el volumen monousuario, incorporando sondas de vida (\textit{liveness}) y preparación (\textit{readiness}) basadas en \texttt{pg\_isready}.
-        \item \texttt{web-deployment.yaml}: Controlador \texttt{Deployment} con \textbf{2 réplicas} activas en configuración de alta disponibilidad, estrategia \texttt{RollingUpdate} con disponibilidad continua (\texttt{maxUnavailable: 0}), contexto de seguridad que prohíbe la ejecución como root (\texttt{runAsNonRoot: true}, UID 1000) y comprobación periódica en \texttt{/health}.
-        \item \texttt{worker-deployment.yaml}: Controlador \texttt{Deployment} de réplica única para el procesamiento encolado de rutas, gobernado bajo las mismas restricciones de privilegios mínimos.
+        \item \texttt{db-deployment.yaml}: Deployment de 1 réplica para PostgreSQL con estrategia \texttt{Recreate} y comprobaciones de estado (\textit{liveness} y \textit{readiness}) usando \texttt{pg\_isready}.
+        \item \texttt{web-deployment.yaml}: Deployment del frontend web con \textbf{2 réplicas} en alta disponibilidad, estrategia \texttt{RollingUpdate}, sondas HTTP en \texttt{/health} y contexto de seguridad no-root (\texttt{runAsUser: 1000}).
+        \item \texttt{worker-deployment.yaml}: Deployment de 1 réplica para el worker de rutas con usuario no-root.
     \end{itemize}
-    \item \textbf{Capa de Red y Exposición de Servicios (\texttt{k8s/services/}):}
+    \item \textbf{Services (\texttt{k8s/services/}):}
     \begin{itemize}
-        \item \texttt{db-service}: Recurso \texttt{Service} interno de tipo \texttt{ClusterIP} sobre el puerto 5432, que establece una entrada estática en CoreDNS (\texttt{db-service.default.svc.cluster.local}).
-        \item \texttt{web-service}: Recurso \texttt{Service} de tipo \texttt{NodePort} con asignación estática del puerto de nodo \texttt{30080}, facilitando el enrutamiento exterior directo desde navegadores cliente.
-        \item \texttt{worker-service}: Servicio interno \texttt{ClusterIP} para balanceo entre componentes.
+        \item \texttt{db-service}: Servicio interno \texttt{ClusterIP} en el puerto 5432 (accesible solo dentro del clúster).
+        \item \texttt{web-service}: Servicio \texttt{NodePort} expuesto en el puerto \texttt{30080} para poder abrir la web directamente desde el navegador.
+        \item \texttt{worker-service}: Servicio interno \texttt{ClusterIP}.
     \end{itemize}
-    \item \textbf{Módulos Avanzados de Kubernetes (\texttt{k8s/advanced/}):}
+    \item \textbf{Funcionalidades avanzadas (+1 pto) (\texttt{k8s/advanced/}):}
     \begin{itemize}
-        \item \textbf{Autoescalado Horizontal (\texttt{hpa.yaml}):} Objeto \texttt{HorizontalPodAutoscaler} (\texttt{autoscaling/v2}) que monitoriza el consumo de CPU de los pods web mediante el servidor de métricas, escalando elásticasmente entre 2 y 5 réplicas cuando la carga promedio supera el umbral del 75\%.
-        \item \textbf{Controlador de Ingress (\texttt{ingress.yaml}):} Regla de enrutamiento inverso basada en nombre de dominio virtual (\texttt{unesco.local}) con reescritura de rutas.
-        \item \textbf{Políticas de Cortafuegos de Red (\texttt{network-policy.yaml}):} Objeto \texttt{NetworkPolicy} de nivel 3/4 que aísla estrictamente el pod de base de datos, restringiendo las conexiones entrantes al puerto 5432 únicamente a aquellos pods que presenten las etiquetas \texttt{app: unesco-web} o \texttt{app: unesco-worker}.
+        \item \textbf{HPA (\texttt{hpa.yaml}):} Autoescalador horizontal que escala los pods web de 2 a 5 réplicas si el uso medio de CPU supera el 75\%.
+        \item \textbf{Ingress (\texttt{ingress.yaml}):} Regla de enrutamiento HTTP para el host virtual \texttt{unesco.local}.
+        \item \textbf{NetworkPolicy (\texttt{network-policy.yaml}):} Cortafuegos de red interno que solo permite conexiones al puerto 5432 de la base de datos a los pods que tengan las etiquetas \texttt{app: unesco-web} o \texttt{app: unesco-worker}.
     \end{itemize}
 \end{enumerate}
 
-% ------------------------------------------------------------------------------
-% 7. GUÍA DE INSTALACIÓN Y DESPLIEGUE
-% ------------------------------------------------------------------------------
-\section{Guía de instalación, configuración y despliegue}
+% ==============================================================================
+% 7. MANUAL DE CONFIGURACIÓN Y DESPLIEGUE
+% ==============================================================================
+\section{Breve manual de configuración, despliegue e instalación}
 
-\subsection{Procedimiento operativo en Docker Compose}
-Para desplegar la aplicación en cualquier máquina anfitriona con el motor de Docker instalado:
+\subsection{Despliegue con Docker Compose}
 \begin{lstlisting}[language=bash]
-# 1. Obtencion del codigo fuente desde el repositorio privado
+# 1. Clonar el repositorio
 git clone https://github.com/aimarlarriba/unesco-heritage-explorer.git
 cd unesco-heritage-explorer
 
-# 2. Inicializacion de variables de entorno operativas
+# 2. Crear el archivo de entorno a partir de la plantilla
 cp .env.example .env
 
-# 3. Construccion y arranque coordinado de servicios en segundo plano
+# 3. Levantar los 3 contenedores en segundo plano
 docker compose up -d
 
-# 4. Verificacion de salud y estado de ejecucion de los contenedores
+# 4. Comprobar que los servicios estan levantados y sanos (healthy)
 docker compose ps
 
-# 5. Punto de acceso web: http://localhost:8080
+# 5. Abrir en el navegador: http://localhost:8080
 
-# 6. Detencion preservando integramente el volumen de almacenamiento
+# 6. Para parar los servicios conservando los datos guardados:
 docker compose down
 \end{lstlisting}
 
-\subsection{Procedimiento operativo en clúster Kubernetes}
-Para efectuar el despliegue equivalente en un entorno de orquestación de clúster:
+\subsection{Despliegue con Kubernetes}
 \begin{lstlisting}[language=bash]
-# 1. Verificacion de arranque del cluster (ej. Minikube)
+# 1. Iniciar Minikube si no esta arrancado
 minikube start
 
-# 2. Aplicacion secuencial de manifiestos declarativos
+# 2. Aplicar los manifiestos en orden
 kubectl apply -f k8s/config/
 kubectl apply -f k8s/storage/
 kubectl apply -f k8s/services/
 kubectl apply -f k8s/deployments/
 kubectl apply -f k8s/advanced/
 
-# 3. Comprobacion del estado de pods, servicios y volumenes
+# 3. Comprobar que los pods estan en estado Running
 kubectl get pods -o wide
-kubectl get pvc,pv
-kubectl get services
 
-# 4. Acceso al frontend:
-# Si se utiliza Minikube: minikube service web-service
-# Acceso directo al nodo: http://localhost:30080
+# 4. Acceder a la aplicacion web:
+# En Minikube: minikube service web-service
+# O abriendo:  http://localhost:30080 (o la IP del nodo:30080)
 
-# 5. Desmantelamiento coordinado de la infraestructura:
+# 5. Para borrar los recursos de Kubernetes:
 kubectl delete -f k8s/advanced/ --ignore-not-found
 kubectl delete -f k8s/deployments/ --ignore-not-found
 kubectl delete -f k8s/services/ --ignore-not-found
@@ -379,58 +324,58 @@ kubectl delete -f k8s/storage/ --ignore-not-found
 kubectl delete -f k8s/config/ --ignore-not-found
 \end{lstlisting}
 
-% ------------------------------------------------------------------------------
-% 8. MANUAL DE USUARIO
-% ------------------------------------------------------------------------------
-\section{Manual de operación de la aplicación}
+% ==============================================================================
+% 8. MANUAL DE USO DE LA APLICACIÓN
+% ==============================================================================
+\section{Breve manual de uso de la aplicación}
 
 \begin{itemize}
-    \item \textbf{Exploración Espacial y Marcadores:} Al acceder a \texttt{http://localhost:8080} (o al puerto 30080 en Kubernetes), se presenta el mapa coropléjico mundial. La densidad de sitios se agrupa dinámicamente mediante burbujas numéricas de clúster. Al interactuar con un marcador individual, se despliega una ficha emergente con el nombre del monumento, año de declaración y estado de conservación.
-    \item \textbf{Buscador Fonético y Filtros Jerárquicos:}
+    \item \textbf{Mapa interactivo:} Al entrar en \texttt{http://localhost:8080} aparece el mapa mundial con los 1.155 sitios de la UNESCO agrupados por zonas. Al hacer clic en un clúster se hace zoom, y al pulsar en un monumento concreto se muestra un resumen con su nombre, país y estado de conservación.
+    \item \textbf{Buscador y filtros:}
     \begin{itemize}
-        \item La caja de búsqueda superior admite términos en español e inglés sin requerir acentuación ortográfica estricta (ej. ``Alhambra'', ``Piramides'', ``Japon''), ofreciendo sugerencias predictivas instantáneas en un desplegable de autocompletado.
-        \item En la barra de herramientas lateral, la selección de una macro-región geográfica restringe dinámicamente el catálogo de países seleccionables. Asimismo, la casilla de verificación \textit{En Peligro} permite aislar los bienes patrimoniales en riesgo crítico de conservación.
+        \item En la barra de búsqueda se puede escribir cualquier monumento o país en español o inglés (ej. ``Alhambra'', ``Pirámides'', ``Japón'', ``Egipto''). Muestra sugerencias en tiempo real sin importar si se ponen tildes o mayúsculas.
+        \item En el menú lateral se puede filtrar por región (ej. \textit{Europe and North America}), lo que actualiza automáticamente el listado de países disponibles, o marcar la casilla para ver solo los monumentos clasificados en peligro.
     \end{itemize}
-    \item \textbf{Ficha Patrimonial Detallada y Multimedia:} Al pulsar sobre el control ``Ver Detalles'', se presenta un panel modal con la descripción oficial completa del sitio y una galería fotográfica sincronizada en tiempo real a través de los servidores de Wikimedia Commons.
-    \item \textbf{Cálculo de Itinerarios y Optimización TSP:}
+    \item \textbf{Ficha con imágenes de Wikipedia:} Pulsando en ``Ver Detalles'' se abre una ventana con la descripción histórica y fotos descargadas en directo desde Wikimedia Commons.
+    \item \textbf{Cálculo de rutas óptimas:}
     \begin{enumerate}
-        \item Desde la sección ``Rutas'', el usuario selecciona el punto de partida y el destino final mediante el buscador asistido.
-        \item Ajusta el límite de paradas intermedias de interés (de 1 a 8).
-        \item Al enviar la solicitud mediante ``Calcular Itinerario Óptimo'', la tarea se encola de forma asíncrona. El servicio worker procesa la ruta en segundo plano y proyecta la trayectoria vectorial sobre el mapa con una polilínea continua y nodos numerados del 1 al $N$.
-        \item El historial de rutas permite alternar la visibilidad de itinerarios en pantalla, modificarlos o eliminarlos.
+        \item En la pestaña ``Rutas'', se elige el origen y el destino usando el buscador predictivo.
+        \item Se ajusta el deslizador para elegir cuántas paradas intermedias queremos hacer (entre 1 y 8).
+        \item Al pulsar ``Calcular Itinerario Óptimo'', la petición se envía al worker en segundo plano. A los pocos segundos, la ruta calculada se dibuja en el mapa con una línea de color y marcadores numerados del 1 al $N$.
+        \item Desde la lista de rutas se pueden ocultar o mostrar rutas en el mapa, editarlas con nuevas paradas o borrarlas.
     \end{enumerate}
 \end{itemize}
 
-% ------------------------------------------------------------------------------
+% ==============================================================================
 % 9. PREGUNTAS TÉCNICAS
-% ------------------------------------------------------------------------------
-\section{Respuestas a las cuestiones técnicas de la práctica}
+% ==============================================================================
+\section{Preguntas técnicas}
 
-\subsection{Cuestión 9.1: Problema concreto al construir las imágenes Docker y resolución}
-Durante la etapa de construcción del contenedor del servicio web (\texttt{services/web/Dockerfile}) surgió un conflicto de permisos en tiempo de ejecución al implantar la directiva de seguridad que exige la ejecución bajo cuentas de usuario no privilegiadas. Al basar la imagen en \texttt{python:3.12-slim}, el código fuente y las librerías se copiaban inicialmente con la cuenta del superusuario \texttt{root}, conmutando posteriormente la ejecución al usuario no privilegiado \texttt{appuser} (UID 1000). Al arrancar el demonio Uvicorn, la aplicación fallaba de forma crítica lanzando excepciones de tipo \texttt{PermissionDenied (errno 13)} debido a la imposibilidad de generar ficheros de caché precompilados (\texttt{\_\_pycache\_\_}) y descriptores de archivo temporales en \texttt{/app}. Asimismo, la verificación periódica de disponibilidad mediante la instrucción \texttt{HEALTHCHECK} no lograba invocar el ejecutable \texttt{curl}, ya que la distribución reducida de Debian no incorpora dicha herramienta en su instalación base.
+\subsection{Describe un problema concreto que tuviste al construir una de las imágenes Docker y cómo lo resolviste.}
+El principal problema que tuve fue al configurar el usuario sin privilegios en el Dockerfile del servicio web (\texttt{services/web/Dockerfile}). Siguiendo las buenas prácticas de seguridad, quise que el contenedor no se ejecutara como root, por lo que creé un usuario normal (\texttt{USER appuser}). Sin embargo, al arrancar el contenedor con la imagen \texttt{python:3.12-slim}, FastAPI y Uvicorn fallaban al intentar escribir ficheros temporales (\texttt{\_\_pycache\_\_}) y sockets dentro de \texttt{/app}, dando un error de \texttt{PermissionDenied (errno 13)}. Además, la comprobación de salud (\texttt{HEALTHCHECK}) fallaba porque la imagen slim de Debian no incluye la herramienta \texttt{curl} por defecto.
 
-Para solventar ambas problemáticas de forma rigurosa y minimizando el tamaño final de la imagen, se modificó la receta del Dockerfile integrando la instalación de \texttt{curl} con el parámetro de exclusión de dependencias recomendadas (\texttt{apt-get install -y --no-install-recommends}) seguido de la purga inmediata del índice del gestor de paquetes (\texttt{rm -rf /var/lib/apt/lists/*}). A continuación, se introdujo la creación explícita del usuario y grupo del sistema con identificador numérico predecible (\texttt{useradd -m -u 1000 appuser}) y se forzó la reasignación recursiva de la propiedad del árbol de la aplicación (\texttt{chown -R appuser:appuser /app}) con anterioridad a la instrucción \texttt{USER appuser}. Con ello se garantizó la conformidad con el principio de menor privilegio (\textit{least privilege}) y la superación exitosa de las comprobaciones de salud del contenedor sin recurrir a privilegios administrativos.
+Lo resolví ajustando el Dockerfile en dos pasos: primero añadí la instalación de \texttt{curl} con \texttt{apt-get install -y --no-install-recommends} (y limpiando la caché con \texttt{rm -rf /var/lib/apt/lists/*} para no engordar la imagen). Después, creé explícitamente el usuario del sistema con UID fijo (\texttt{useradd -m -u 1000 appuser}) y cambié los permisos de toda la carpeta de la aplicación con \texttt{chown -R appuser:appuser /app} justo antes de poner la directiva \texttt{USER appuser}. Con este cambio, el contenedor arranca sin permisos de superusuario, puede escribir sus ficheros temporales y pasa el healthcheck de forma limpia.
 
-\subsection{Cuestión 9.2: Mecanismos de comunicación inter-contenedor y configuraciones requeridas}
-En el entorno orquestado con \textbf{Docker Compose}, la intercomunicación entre servicios se canaliza a través de una red puente virtual definida por el usuario (\texttt{app-network}). El motor de Docker provisiona un servidor DNS embebido en el rango de subred asignado que resuelve automáticamente los nombres simbólicos declarados en el archivo \texttt{docker-compose.yml} en sus direcciones IP internas efímeras. En consecuencia, tanto el servicio web como el worker alcanzan la base de datos resolviendo el nombre de host \texttt{db} sobre el puerto 5432. Para mitigar fallos transitorios en el encendido, se configuró una política de sincronización reactiva mediante \texttt{depends\_on} supeditada a la condición \texttt{service\_healthy}, impidiendo que los consumidores inicien sus hilos de red antes de que el comando de diagnosis \texttt{pg\_isready} valide la disposición efectiva del motor relacional.
+\subsection{Explica cómo se comunican los contenedores entre sí, y qué configuraciones han sido necesarias.}
+En **Docker Compose**, la comunicación funciona a través de una red bridge propia llamada \texttt{app-network}. Docker tiene un servidor DNS interno que asocia automáticamente el nombre de cada servicio a su IP dentro de esa red. Por eso, tanto el servicio web como el worker se conectan a PostgreSQL usando simplemente el nombre de host \texttt{db} y el puerto 5432. Para evitar que el servidor web o el worker fallen al intentar conectarse cuando la base de datos todavía se está iniciando, configuré la directiva \texttt{depends\_on} con la condición \texttt{service\_healthy}, que usa \texttt{pg\_isready} para esperar a que PostgreSQL esté realmente listo antes de arrancar los demás servicios.
 
-En el despliegue bajo **Kubernetes**, el desacoplamiento de red se articula mediante abstracciones nativas de tipo \texttt{Service} y el resolvedor de nombres CoreDNS interno del clúster. Se implementó un servicio \texttt{ClusterIP} denominado \texttt{db-service} que asocia una dirección IP virtual estable y la entrada DNS canónica \texttt{db-service.default.svc.cluster.local:5432}. Los controladores de despliegue inyectan dicho identificador a través del recurso \texttt{ConfigMap} (\texttt{unesco-config}) y las credenciales desde un objeto \texttt{Secret} (\texttt{unesco-secret}). Para elevar el estándar de seguridad, se desplegó una directiva de cortafuegos intra-clúster mediante el objeto \texttt{NetworkPolicy} (\texttt{db-network-policy}): esta política filtra a nivel de kernel el tráfico entrante al pod de PostgreSQL, denegando por defecto cualquier paquete TCP al puerto 5432 salvo aquellos procedentes de pods que presenten las etiquetas de identidad \texttt{app: unesco-web} o \texttt{app: unesco-worker}.
+En **Kubernetes**, la comunicación se hace mediante objetos \texttt{Service} y el DNS del clúster (CoreDNS). Creé un servicio interno de tipo \texttt{ClusterIP} llamado \texttt{db-service} en el puerto 5432, que da una IP virtual fija y el nombre DNS interno \texttt{db-service.default.svc.cluster.local}. Tanto el Deployment web como el del worker leen este nombre de host desde un \texttt{ConfigMap} (\texttt{unesco-config}) y las credenciales desde un \texttt{Secret} (\texttt{unesco-secret}). Además, añadí una regla de seguridad avanzada con una \texttt{NetworkPolicy}: esta política bloquea cualquier conexión entrante al puerto 5432 de la base de datos salvo que venga expresamente de pods que tengan la etiqueta \texttt{app: unesco-web} o \texttt{app: unesco-worker}.
 
-\subsection{Cuestión 9.3: Metodología de verificación y pruebas de despliegue previas a la entrega}
-Con el fin de garantizar la robustez del sistema con anterioridad a su entrega definitiva, se diseñó una batería de ensayos estructurada en tres fases diferenciadas:
+\subsection{¿Qué pasos has seguido para verificar el funcionamiento de la aplicación, antes de entregarla? Describe las pruebas de despliegue y acceso a la aplicación que hayas realizado.}
+Antes de dar por terminado el proyecto, realicé tres tipos de pruebas:
 \begin{enumerate}
-    \item \textbf{Verificación de persistencia ante destrucción de contenedores:} Se procedió al despliegue del entorno con \texttt{docker compose up -d}, registrando a través de la interfaz web nuevas rutas de viaje que alteraron el estado de las tablas en PostgreSQL. Posteriormente, se forzó la eliminación completa de los contenedores en ejecución mediante \texttt{docker compose down}. Al reconstruir la infraestructura nuevamente con \texttt{docker compose up -d}, se constató que la totalidad de los datos persistían inalterados gracias al mapeo del volumen nominal \texttt{db-data}. Se reprodujo idéntica comprobación en Kubernetes destruyendo explícitamente el pod de persistencia (\texttt{kubectl delete pod -l app=unesco-db}) y verificando que el controlador de réplicas reasociaba el pod sustituto al volumen \texttt{PersistentVolumeClaim} sin pérdida de información ni alteración de secuencias relacionales.
-    \item \textbf{Pruebas de procesamiento asíncrono e integración de microservicios:} Se validó el ciclo de vida de las solicitudes emitidas al tercer servicio. Al solicitar un itinerario desde el frontend (\texttt{POST /api/itineraries}), se monitorizó en base de datos la transición del registro de estado \texttt{PENDING} a \texttt{PROCESSING} y finalmente a \texttt{COMPLETED}, verificando que el worker resolvía la aproximación métrica del TSP en segundo plano y serializaba la respuesta en JSONB, proyectándose la ruta en el mapa cliente sin requerir la recarga del documento.
-    \item \textbf{Validación de accesibilidad externa y resiliencia:} Se evaluó el comportamiento del frontend en navegadores estándar (Google Chrome, Firefox y Edge) confirmando la operatividad de los mecanismos de normalización de cadenas y el diseño responsivo. En el ámbito de Kubernetes, se verificó el acceso exterior a través del servicio \texttt{NodePort} sobre el puerto \texttt{30080} y se simuló estrés de carga de CPU para validar la reacción del autoescalador horizontal \texttt{web-hpa}.
+    \item \textbf{Pruebas de persistencia:} Desplegué la aplicación con \texttt{docker compose up -d}, entré en la web y creé varios itinerarios que se guardaron en la base de datos. Luego paré y eliminé por completo los contenedores con \texttt{docker compose down}. Al volver a levantarlo todo con \texttt{docker compose up -d}, comprobé en la web y en la base de datos que los itinerarios y los datos seguían existiendo gracias al volumen \texttt{db-data}. Hice la misma prueba en Kubernetes borrando a mano el pod de PostgreSQL con \texttt{kubectl delete pod -l app=unesco-db} y viendo cómo el nuevo pod que levantó el Deployment reconectaba el PVC manteniendo todos los datos intactos.
+    \item \textbf{Pruebas de integración del servicio worker:} Probé el flujo completo de cálculo de rutas desde el navegador. Al pedir una ruta entre dos monumentos lejanos (por ejemplo, entre París y Roma con 4 paradas), verifiqué que la fila se guardaba primero como \texttt{PENDING}, que el worker la detectaba en su siguiente pasada, calculaba las distancias con Haversine y el orden óptimo, y la marcaba como \texttt{COMPLETED}, apareciendo la polilínea dibujada en el mapa del usuario sin tener que recargar la página.
+    \item \textbf{Pruebas de acceso y resiliencia:} Probé la web en Chrome y Firefox, comprobando que las búsquedas con tildes y el mapa cargaban rápido. En Kubernetes, verifiqué que la aplicación era accesible desde fuera a través del servicio \texttt{NodePort} en el puerto \texttt{30080} y comprobé que el autoescalador HPA respondía correctamente al consultar el estado de las métricas.
 \end{enumerate}
 
-\subsection{Cuestión 9.4: Estructura del repositorio y convenciones de ingeniería seguidas}
-La organización del repositorio adopta los estándares de la industria para repositorios desacoplados orientados a infraestructuras nativas de nube (\textit{Cloud-Native}):
+\subsection{¿Cómo has organizado el repositorio para facilitar la comprensión del proyecto? ¿Has seguido alguna guía o convención?}
+He organizado el repositorio siguiendo una estructura modular de microservicios limpia y estándar:
 \begin{itemize}
-    \item \textbf{Particionamiento modular por dominios de servicio:} El código se estructura bajo el directorio \texttt{services/}, albergando cada microservicio en un subdirectorio aislado (\texttt{services/web}, \texttt{services/db}, \texttt{services/extra-service}) provisto de su propio archivo de definición de contenedor (\texttt{Dockerfile}), especificación estricta de dependencias (\texttt{requirements.txt}) y código fuente. Esta modularidad previene el solapamiento de dependencias y permite el ciclo de vida independiente de cada artefacto de software.
-    \item \textbf{Jerarquización declarativa de Kubernetes (\texttt{k8s/}):} Los manifiestos de orquestación se encuentran clasificados por rol arquitectónico en subdirectorios temáticos (\texttt{config/}, \texttt{storage/}, \texttt{deployments/}, \texttt{services/} y \texttt{advanced/}), facilitando un despliegue por etapas y una inspección metódica por parte del evaluador.
-    \item \textbf{Gestión rigurosa de secretos y configuraciones:} Se proporciona una plantilla estructurada (\texttt{.env.example}) con parámetros y contraseñas de muestra seguras, complementada por reglas de exclusión en \texttt{.gitignore} que aseguran la imposibilidad de registrar ficheros con credenciales reales (\texttt{.env}) o bases de datos binarias locales en el árbol de Git.
-    \item \textbf{Documentación técnica canónica:} Se integran las memorias explicativas (\texttt{docs/memoria.tex} y \texttt{docs/plantilla-memoria.md}) junto al archivo unificado \texttt{docker-compose.yml} y la guía principal \texttt{README.md}, proporcionando las directrices necesarias para la reproducción exacta del entorno de evaluación.
+    \item \textbf{Separación por servicios en \texttt{services/}:} Cada servicio está aislado en su propia carpeta (\texttt{services/web}, \texttt{services/db} y \texttt{services/extra-service}), conteniendo cada uno únicamente su \texttt{Dockerfile}, sus dependencias (\texttt{requirements.txt}) y su código. Así se evitan mezclas de paquetes y se puede compilar cada imagen de forma independiente.
+    \item \textbf{Manifiestos de Kubernetes clasificados en \texttt{k8s/}:} En vez de tener todos los YAML sueltos, los he dividido por carpetas según su función (\texttt{config/}, \texttt{storage/}, \texttt{deployments/}, \texttt{services/} y \texttt{advanced/}). Esto hace que el despliegue sea muy claro de seguir y facilita la corrección al profesor.
+    \item \textbf{Gestión de configuración y seguridad:} He dejado una plantilla \texttt{.env.example} con contraseñas de ejemplo seguras, y en el archivo \texttt{.gitignore} he bloqueado el archivo real \texttt{.env} y bases de datos locales para no subir nunca credenciales a GitHub.
+    \item \textbf{Documentación clara:} He actualizado el \texttt{README.md} con los comandos exactos para levantar el proyecto con Docker Compose o Kubernetes, y he preparado la memoria en \texttt{docs/memoria.tex} con todas las explicaciones requeridas.
 \end{itemize}
 
 \end{document}
