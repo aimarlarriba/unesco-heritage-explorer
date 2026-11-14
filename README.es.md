@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Kubernetes-Ready-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes Ready"/>
   <img src="https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet&logoColor=white" alt="Leaflet Maps"/>
   <img src="https://img.shields.io/badge/UPV%2FEHU-Administraci%C3%B3n%20de%20Sistemas-blue?style=for-the-badge" alt="UPV/EHU"/>
+  <img src="https://img.shields.io/badge/Licencia-MIT-yellow?style=for-the-badge" alt="Licencia MIT"/>
 </p>
 
 > **Plataforma web georreferenciada multicontenedor y planificador heurístico de rutas sobre el catálogo mundial de bienes de la UNESCO, orquestada mediante Docker Compose y clúster de Kubernetes.**
@@ -251,3 +252,19 @@ La documentación Swagger interactiva completa está accesible en `http://localh
 * `GET /api/itineraries/{id}`: Retorna el itinerario procesado con coordenadas de las paradas y métricas kilométricas GeoJSON.
 * `PUT /api/itineraries/{id}`: Modifica paradas o extremos de una ruta existente (reencola automáticamente al worker).
 * `DELETE /api/itineraries/{id}`: Elimina permanentemente un itinerario de la base de datos.
+
+---
+
+## 👥 Contexto Académico y Autoría
+
+Desarrollado para la asignatura de **Administración de Sistemas** en la **Universidad del País Vasco (UPV/EHU)**, Escuela de Ingeniería de Bilbao, Curso Académico 2026 / 2027.
+
+Evaluado por el profesor **Unai López Novoa** (`ulopeznovoa`).
+
+Diseñado, implementado y mantenido por **[Aimar Larriba](https://github.com/aimarlarriba)**.
+
+---
+
+## ⚖️ Licencia
+
+Distribuido bajo la Licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más información.
