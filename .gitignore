@@ -17,6 +17,15 @@ db_data/
 *.sqlite3
 *.db
 
+# Documentación de entrega (se entrega en eGela, no se sube a GitHub)
+docs/
+*.pdf
+*.tex
+*.aux
+*.toc
+*.out
+*.synctex.gz
+
 # Datasets pesados descargados (subir solo muestras o scripts si pesan mucho)
 data/*.zip
 data/*.tar.gz

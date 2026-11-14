@@ -13,7 +13,7 @@ services:
   # 1. Servicio Web (interfaz accesible desde el navegador)
   web:
     build: ./services/web
-    image: ${DOCKERHUB_USERNAME:-unesco}/web-service:latest
+    image: ${DOCKERHUB_USERNAME:-aimarlarriba}/web-service:latest
     container_name: unesco-web
     restart: unless-stopped
     ports:
@@ -32,7 +32,8 @@ services:
 
   # 2. Servidor de Base de Datos (PostgreSQL con persistencia obligatoria)
   db:
-    image: postgres:16-alpine
+    build: ./services/db
+    image: ${DOCKERHUB_USERNAME:-aimarlarriba}/db-service:latest
     container_name: unesco-db
     restart: unless-stopped
     environment:
@@ -56,7 +57,7 @@ services:
   # 3. Módulo de análisis (3er Servicio Base obligatorio)
   extra-service:
     build: ./services/extra-service
-    image: ${DOCKERHUB_USERNAME:-unesco}/extra-service:latest
+    image: ${DOCKERHUB_USERNAME:-aimarlarriba}/extra-service:latest
     container_name: unesco-worker
     restart: unless-stopped
     environment:
