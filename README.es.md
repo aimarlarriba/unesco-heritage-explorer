@@ -259,8 +259,6 @@ La documentación Swagger interactiva completa está accesible en `http://localh
 
 Desarrollado para la asignatura de **Administración de Sistemas** en la **Universidad del País Vasco (UPV/EHU)**, Escuela de Ingeniería de Bilbao, Curso Académico 2026 / 2027.
 
-Evaluado por el profesor **Unai López Novoa** (`ulopeznovoa`).
-
 Diseñado, implementado y mantenido por **[Aimar Larriba](https://github.com/aimarlarriba)**.
 
 ---

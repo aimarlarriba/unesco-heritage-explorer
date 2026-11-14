@@ -259,8 +259,6 @@ Interactive Swagger UI documentation is available at `http://localhost:8080/docs
 
 Developed for the **Systems Administration** (*Administración de Sistemas*) course at the **University of the Basque Country (UPV/EHU)**, Bilbao School of Engineering, Academic Year 2026 / 2027.
 
-Evaluated by instructor **Unai López Novoa** (`ulopeznovoa`).
-
 Designed, implemented, and maintained by **[Aimar Larriba](https://github.com/aimarlarriba)**.
 
 ---
