@@ -16,7 +16,7 @@
 
 ## 📌 Resumen Ejecutivo
 
-**UNESCO Heritage Explorer** es una aplicación distribuida orientada a la visualización, consulta y optimización de itinerarios culturales sobre los **1.155 bienes tangibles** declarados Patrimonio de la Humanidad por la UNESCO (datos oficiales recopilados en [Kaggle](https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021)).
+**UNESCO Heritage Explorer** es una aplicación distribuida orientada a la visualización, consulta y optimización de itinerarios culturales sobre los **1.155 bienes tangibles** declarados Patrimonio de la Humanidad por la UNESCO (datos oficiales del UNESCO World Heritage Centre recopilados en [Kaggle](https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021)) por Ramjas Maurya.
 
 El proyecto está diseñado bajo una arquitectura de **microservicios desacoplados** orientada a la alta disponibilidad y la resiliencia operativa:
 * **Exploración Cartográfica Dinámica:** Visualizador interactivo con Leaflet.js, agrupamiento de marcadores en clústeres geoespaciales, búsqueda flexible insensible a tildes con soporte bilingüe (español/inglés) y carga bajo demanda de descripciones y galerías fotográficas en tiempo real desde las APIs oficiales de **Wikipedia** y **Wikimedia Commons**.
@@ -248,14 +248,3 @@ La documentación Swagger interactiva completa está accesible en `http://localh
 * `GET /api/itineraries/{id}`: Retorna el itinerario procesado con coordenadas de las paradas y métricas kilométricas GeoJSON.
 * `PUT /api/itineraries/{id}`: Modifica paradas o extremos de una ruta existente (reencola automáticamente al worker).
 * `DELETE /api/itineraries/{id}`: Elimina permanentemente un itinerario de la base de datos.
-
----
-
-## 👨‍💻 Autor y Metadatos Académicos
-
-* **Estudiante:** Aimar Larriba
-* **Asignatura:** Administración de Sistemas — Curso 2026 / 2027
-* **Titulación:** Grado en Ingeniería Informática de Gestión y Sistemas de Información
-* **Centro:** Escuela de Ingeniería de Bilbao — Universidad del País Vasco / Euskal Herriko Unibertsitatea (UPV/EHU)
-* **Profesor Evaluador:** Unai López Novoa (`ulopeznovoa`)
-* **Repositorio de Código (Privado):** [https://github.com/aimarlarriba/unesco-heritage-explorer](https://github.com/aimarlarriba/unesco-heritage-explorer)
