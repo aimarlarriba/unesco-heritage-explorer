@@ -245,7 +245,7 @@ Las imágenes del proyecto se han subido al registro público de Docker Hub bajo
     \item \textbf{Redes:} Se define la red puente \texttt{app-network}, permitiendo que los tres contenedores se comuniquen internamente utilizando el nombre de cada servicio como host.
     \item \textbf{Persistencia:} El servicio de base de datos utiliza el volumen nominal \texttt{db-data} montado en \texttt{/var/lib/postgresql/data}, asegurando que los datos perduren tras ejecutar \texttt{docker compose down}.
     \item \textbf{Control de dependencias:} Se ha configurado \texttt{depends\_on} con la condición \texttt{service\_healthy} vinculada al comando \texttt{pg\_isready}, lo que evita que el servidor web o el worker intenten conectarse antes de que la base de datos esté lista.
-    \item \textbf{Seguridad de puertos:} El puerto de PostgreSQL está fijado a \texttt{127.0.0.1:\$\{DB\_PORT:-5432\}:5432}, impidiendo que quede expuesto a redes públicas si el proyecto se evalúa en una máquina virtual remota.
+    \item \textbf{Seguridad de puertos:} El puerto de PostgreSQL está mapeado a \texttt{127.0.0.1:5432} (mediante la variable \texttt{DB\_PORT}), impidiendo que quede expuesto a redes públicas si el proyecto se evalúa en una máquina virtual remota.
 \end{itemize}
 
 % ==============================================================================
