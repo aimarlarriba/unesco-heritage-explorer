@@ -14,6 +14,10 @@
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 
+% Evitar que palabras o comandos salgan del margen derecho (Overfull \hbox)
+\setlength{\emergencystretch}{3em}
+\usepackage{xurl} % Permite saltos de línea inteligentes en cualquier punto de URLs largas
+
 % Encabezados y pies de página
 \pagestyle{fancy}
 \fancyhf{}
@@ -28,9 +32,10 @@
 \titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
 \titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection.}{0.5em}{}
 
-% --- Tablas y Figuras ---
+% --- Tablas y Figuras (con control estricto de posición [H]) ---
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{float} % Proporciona [H] para que tablas y figuras no se muevan de su sitio
 \usepackage{caption}
 \captionsetup{font=small, labelfont=bf}
 
@@ -130,7 +135,7 @@ Asimismo, esta distribución ha facilitado la posterior migración y despliegue 
 \begin{itemize}
     \item \textbf{Nombre del dataset:} UNESCO World Heritage Sites (tangibles) 2021.
     \item \textbf{Origen y enlace público:} Kaggle Open Datasets\\
-    \url{https://www.kaggle.com/datasets/arashnic/world-heritage-sites-unesco}
+    \url{https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021}
     \item \textbf{Descripción de los datos:} El conjunto de datos consta de 1.155 registros en formato CSV correspondientes a los bienes tangibles catalogados hasta el año 2021. Cada registro contiene 14 campos: identificador, nombre del sitio, descripción textual, año de inscripción, indicador de peligro (\texttt{danger}), año de salida de peligro (\texttt{date\_end}), coordenadas geográficas (\texttt{latitude}, \texttt{longitude}), extensión en hectáreas, tipología (\texttt{category}: Cultural, Natural o Mixto), país soberano, región continental, código ISO y si es transfronterizo.
     \item \textbf{Procesamiento e importación:} Para la importación se limpiaron los registros eliminando etiquetas HTML residuales en los nombres y se generaron los scripts SQL correspondientes dentro del directorio \texttt{services/db/init/} (\texttt{01-create-tables.sql} y \texttt{02-populate-data.sql}). Asimismo, se crearon índices sobre las columnas más consultadas (\texttt{country}, \texttt{category}, \texttt{region}, \texttt{danger}) para optimizar los tiempos de respuesta en las búsquedas y filtros.
 \end{itemize}
@@ -142,21 +147,21 @@ Asimismo, esta distribución ha facilitado la posterior migración y despliegue 
 
 En la Tabla~\ref{tab:tareas} se muestra el resumen de las tareas obligatorias y opcionales abordadas a lo largo de la práctica.
 
-\begin{table}[h!]
+\begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{p{7.5cm}ccX}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm} c c >{\raggedright\arraybackslash}X}
 \toprule
 \textbf{Descripción de la Tarea} & \textbf{Carácter} & \textbf{Realizada} & \textbf{Observaciones} \\
 \midrule
-Aplicación web funcional accesible por navegador & Obligatoria & \textbf{Sí} & FastAPI + Leaflet en puerto 8080 con mapa interactivo y filtros. \\
-Imágenes de contenedores subidas a Docker Hub & Obligatoria & \textbf{Sí} & 3 imágenes públicas en \texttt{hub.docker.com/u/aimarlarriba}. \\
-Entorno Docker Compose con persistencia & Obligatoria & \textbf{Sí} & Archivo \texttt{docker-compose.yml} con volumen nominal \texttt{db-data}. \\
+Aplicación web funcional en navegador & Obligatoria & \textbf{Sí} & FastAPI + Leaflet en puerto 8080 con mapa interactivo y filtros. \\
+Imágenes subidas a Docker Hub & Obligatoria & \textbf{Sí} & 3 imágenes públicas en \texttt{hub.docker.com/u/aimarlarriba}. \\
+Docker Compose con persistencia & Obligatoria & \textbf{Sí} & Archivo \texttt{docker-compose.yml} con volumen nominal \texttt{db-data}. \\
 \midrule
-Despliegue equivalente en Kubernetes (+3 pts) & Opcional & \textbf{Sí} & Manifiestos con Deployments, Services, ConfigMaps y Secrets. \\
-Persistencia de la BBDD en Kubernetes & Opcional & \textbf{Sí} & Gestionada con \texttt{PersistentVolume} y \texttt{PersistentVolumeClaim}. \\
-Servicio adicional funcional y comunicado (+1 pto) & Opcional & \textbf{Sí} & Worker geoespacial de cálculo de rutas en segundo plano. \\
-Funcionalidades avanzadas de Kubernetes (+1 pto) & Opcional & \textbf{Sí} & Autoescalado HPA, Ingress controller y NetworkPolicy. \\
+Despliegue en Kubernetes (+3 pts) & Opcional & \textbf{Sí} & Manifiestos con Deployments, Services, ConfigMaps y Secrets. \\
+Persistencia BBDD en Kubernetes & Opcional & \textbf{Sí} & Gestionada con \texttt{PersistentVolume} y \texttt{PersistentVolumeClaim}. \\
+Servicio adicional comunicado (+1 pto) & Opcional & \textbf{Sí} & Worker geoespacial de cálculo de rutas en segundo plano. \\
+K8s avanzado (+1 pto) & Opcional & \textbf{Sí} & Autoescalado HPA, Ingress controller y NetworkPolicy. \\
 \bottomrule
 \end{tabularx}
 \caption{Relación de tareas obligatorias y opcionales realizadas en la entrega.}
@@ -170,9 +175,9 @@ Funcionalidades avanzadas de Kubernetes (+1 pto) & Opcional & \textbf{Sí} & Aut
 
 La arquitectura del sistema está planteada siguiendo un esquema de tres componentes desacoplados:
 
-\begin{figure}[h!]
+\begin{figure}[H]
 \centering
-\small
+\footnotesize
 \begin{verbatim}
                  +---------------------------------------------+
                  |            Navegador del Usuario            |
