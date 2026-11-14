@@ -7,6 +7,7 @@
 \usepackage{mathpazo} % Tipografía Palatino, limpia y formal
 \usepackage{microtype}
 \usepackage{setspace}
+\usepackage{graphicx}
 \onehalfspacing
 
 % --- Geometría y Márgenes ---
@@ -78,43 +79,47 @@
 % --- PORTADA ---
 \begin{titlepage}
     \centering
-    \vspace*{0.8cm}
+    \vspace*{0.2cm}
     
-    {\Large\textbf{Universidad del País Vasco / Euskal Herriko Unibertsitatea}}\\[0.25cm]
-    {\large Escuela de Ingeniería de Bilbao}\\[0.15cm]
-    {\normalsize Grado en Ingeniería Informática}\\[1.8cm]
+    \includegraphics[width=7.5cm]{logo-ehu.png}\\[0.35cm]
     
-    \rule{\linewidth}{1.2pt}\\[0.5cm]
-    {\huge\textbf{UNESCO Heritage Explorer}}\\[0.35cm]
+    {\large\textbf{Universidad del País Vasco / Euskal Herriko Unibertsitatea}}\\[0.15cm]
+    {\normalsize Escuela de Ingeniería de Bilbao $\cdot$ Grado en Ingeniería Informática}
+    
+    \vfill
+    
+    \rule{\linewidth}{1.2pt}\\[0.45cm]
+    {\huge\textbf{UNESCO Heritage Explorer}}\\[0.3cm]
     {\large\textbf{Memoria de Prácticas: Despliegue con Docker y Kubernetes}}\\[0.3cm]
-    \rule{\linewidth}{1.2pt}\\[1.5cm]
+    \rule{\linewidth}{1.2pt}\\[0.6cm]
+    {\normalsize\textbf{Administración de Sistemas --- Curso 2026/2027}}
     
-    {\large\textbf{Administración de Sistemas --- Curso 2026/2027}}\\[2.5cm]
+    \vfill
     
     \begin{minipage}[t]{0.48\textwidth}
         \begin{flushleft}
             \textbf{Estudiante:}\\
-            Aimar Larriba\\[0.1cm]
-            \small\textit{aimarlarriba12@gmail.com}
+            Aimar Larriba
         \end{flushleft}
     \end{minipage}
     \hfill
     \begin{minipage}[t]{0.48\textwidth}
         \begin{flushright}
             \textbf{Profesor evaluador:}\\
-            Unai López Novoa\\[0.1cm]
-            \small\texttt{ulopeznovoa} (GitHub)
+            Unai López Novoa
         \end{flushright}
-    \end{minipage}\\[2.0cm]
+    \end{minipage}
+    
+    \vspace{0.8cm}
     
     \begin{minipage}{0.95\textwidth}
-        \centering
+        \centering\small
         \textbf{Repositorio GitHub (Privado):}\\
-        \url{https://github.com/aimarlarriba/unesco-heritage-explorer}\\[0.1cm]
-        \small\textit{(Acceso de colaborador otorgado a \texttt{ulopeznovoa})}
+        \url{https://github.com/aimarlarriba/unesco-heritage-explorer}
     \end{minipage}
     
     \vfill
+    
     {\normalsize Bilbao, Noviembre de 2026}
 \end{titlepage}
 
