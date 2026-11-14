@@ -28,7 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
         sortCriteria: 'year-asc',
         visibleLimit: 200,
         selectedSite: null,
-        itineraryRouteLayer: null
+        itineraryRouteLayer: null,
+        activeItineraryId: null
     };
 
     // 1. Inicializar Mapa Leaflet con Capas 100% Libres (sin API Key)
@@ -151,11 +152,31 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. Elementos DOM
     const searchInput = document.getElementById('search-input');
     const clearSearchBtn = document.getElementById('clear-search');
+    const searchAutocompleteList = document.getElementById('search-autocomplete-list');
     const categoryPills = document.querySelectorAll('.pill');
     const dangerToggleBtn = document.getElementById('danger-toggle-btn');
     const dangerBadgeCount = document.getElementById('danger-badge-count');
     const countrySelect = document.getElementById('country-select');
     const regionSelect = document.getElementById('region-select');
+    let allFilterCountries = [];
+
+    // Normalizador de texto y sinónimos para búsquedas insensibles a tildes/idioma
+    function normText(str) {
+        if (!str) return '';
+        return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    const SPANISH_COUNTRIES_JS = {
+        "espana": "spain", "españa": "spain", "japon": "japan", "japón": "japan",
+        "francia": "france", "italia": "italy", "alemania": "germany", "egipto": "egypt",
+        "grecia": "greece", "estados unidos": "united states", "eeuu": "united states",
+        "usa": "united states", "reino unido": "united kingdom", "inglaterra": "united kingdom",
+        "mexico": "mexico", "méxico": "mexico", "peru": "peru", "perú": "peru",
+        "brasil": "brazil", "china": "china", "rusia": "russian", "turquia": "turkey",
+        "marruecos": "morocco", "paises bajos": "netherlands", "países bajos": "netherlands",
+        "holanda": "netherlands", "suiza": "switzerland", "portugal": "portugal",
+        "canada": "canada", "canadá": "canada", "australia": "australia", "argentina": "argentina"
+    };
     
     // Controles de Año (Doble deslizador e inputs por teclado)
     const yearMinInput = document.getElementById('year-min-input');
@@ -195,8 +216,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Itinerarios
     const itineraryForm = document.getElementById('itinerary-form');
-    const originSiteSelect = document.getElementById('origin-site-select');
-    const destSiteSelect = document.getElementById('dest-site-select');
+    const originSiteInput = document.getElementById('origin-site-input');
+    const originSiteId = document.getElementById('origin-site-id');
+    const destSiteInput = document.getElementById('dest-site-input');
+    const destSiteId = document.getElementById('dest-site-id');
+    const routeDistanceHint = document.getElementById('route-distance-hint');
     const stopsSlider = document.getElementById('stops-slider');
     const stopsVal = document.getElementById('stops-val');
     const calculateRouteBtn = document.getElementById('calculate-route-btn');
@@ -303,6 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ]);
             const countries = await countriesRes.json();
             const regions = await regionsRes.json();
+            allFilterCountries = [...countries];
 
             countries.forEach(c => {
                 const opt = document.createElement('option');
@@ -319,6 +344,28 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         } catch (e) {
             console.warn('No se pudieron cargar metadatos de filtros', e);
+        }
+    }
+
+    function updateCountryOptionsForRegion(selectedRegion) {
+        countrySelect.innerHTML = '<option value="">Todos los países</option>';
+        let list = allFilterCountries;
+        if (selectedRegion && state.sites && state.sites.length > 0) {
+            const countriesInReg = new Set(
+                state.sites.filter(s => s.region === selectedRegion).map(s => s.country)
+            );
+            list = allFilterCountries.filter(c => countriesInReg.has(c));
+        }
+        list.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            if (c === state.country) opt.selected = true;
+            countrySelect.appendChild(opt);
+        });
+        if (state.country && !list.includes(state.country)) {
+            state.country = '';
+            countrySelect.value = '';
         }
     }
 
@@ -371,7 +418,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (state.sites.length === 0 && !state.searchQuery && !state.categories) {
                 state.sites = [...state.filteredSites];
-                populateItinerarySelects(state.sites);
             }
 
             state.visibleLimit = 200; // Resetear límite visible al filtrar
@@ -672,11 +718,67 @@ document.addEventListener('DOMContentLoaded', () => {
     // 6. Listeners de Filtros
     let debounceTimer;
 
-    // Buscador
+    // Buscador con desplegable reactivo de coincidencias instantáneas
+    function renderSearchSuggestions(query) {
+        if (!searchAutocompleteList) return;
+        const q = normText(query);
+        if (!q || q.length < 2) {
+            searchAutocompleteList.classList.add('hidden');
+            searchAutocompleteList.innerHTML = '';
+            return;
+        }
+
+        const enCountry = SPANISH_COUNTRIES_JS[q] || null;
+
+        const matches = (state.sites || []).filter(s => {
+            const n = normText(s.name);
+            const c = normText(s.country);
+            return n.includes(q) || c.includes(q) || (enCountry && c.includes(enCountry));
+        }).slice(0, 6);
+
+        if (matches.length === 0) {
+            searchAutocompleteList.innerHTML = '<div style="padding:10px 14px; font-size:0.8rem; color:#94a3b8;">No se encontraron patrimonios</div>';
+            searchAutocompleteList.classList.remove('hidden');
+            return;
+        }
+
+        searchAutocompleteList.innerHTML = '';
+        matches.forEach(s => {
+            const item = document.createElement('div');
+            item.className = 'autocomplete-item';
+
+            let catClass = 'cultural';
+            if (s.category === 'Natural') catClass = 'natural';
+            else if (s.category === 'Mixed') catClass = 'mixed';
+
+            item.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="autocomplete-item-name">${cleanHtml(s.name)}</span>
+                    <span class="badge ${catClass}" style="font-size:0.62rem; padding:1px 5px;">${s.category}</span>
+                </div>
+                <span class="autocomplete-item-meta">📍 ${s.country} • ${s.region} (${s.date_inscribed})</span>
+            `;
+
+            item.addEventListener('click', () => {
+                searchInput.value = cleanHtml(s.name);
+                state.searchQuery = s.name;
+                searchAutocompleteList.classList.add('hidden');
+                fetchSites().then(() => {
+                    focusSiteOnMap(s);
+                });
+            });
+            searchAutocompleteList.appendChild(item);
+        });
+
+        searchAutocompleteList.classList.remove('hidden');
+    }
+
     searchInput.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        renderSearchSuggestions(val);
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
-            state.searchQuery = e.target.value.trim();
+            state.searchQuery = val;
             fetchSites();
         }, 300);
     });
@@ -684,7 +786,17 @@ document.addEventListener('DOMContentLoaded', () => {
     clearSearchBtn.addEventListener('click', () => {
         searchInput.value = '';
         state.searchQuery = '';
+        if (searchAutocompleteList) {
+            searchAutocompleteList.classList.add('hidden');
+            searchAutocompleteList.innerHTML = '';
+        }
         fetchSites();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (searchAutocompleteList && !searchInput.contains(e.target) && !searchAutocompleteList.contains(e.target)) {
+            searchAutocompleteList.classList.add('hidden');
+        }
     });
 
     // Categorías
@@ -706,14 +818,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Desplegables País y Región
-    countrySelect.addEventListener('change', (e) => {
-        state.country = e.target.value;
+    // Desplegables Región y País (Región a la izquierda, País a la derecha)
+    regionSelect.addEventListener('change', (e) => {
+        state.region = e.target.value;
+        updateCountryOptionsForRegion(state.region);
         fetchSites();
     });
 
-    regionSelect.addEventListener('change', (e) => {
-        state.region = e.target.value;
+    countrySelect.addEventListener('change', (e) => {
+        state.country = e.target.value;
         fetchSites();
     });
 
@@ -786,10 +899,15 @@ document.addEventListener('DOMContentLoaded', () => {
         state.categories = '';
         state.dangerOnly = false;
         if (dangerToggleBtn) dangerToggleBtn.classList.remove('active');
-        countrySelect.value = '';
-        state.country = '';
+        if (searchAutocompleteList) {
+            searchAutocompleteList.classList.add('hidden');
+            searchAutocompleteList.innerHTML = '';
+        }
         regionSelect.value = '';
         state.region = '';
+        updateCountryOptionsForRegion('');
+        countrySelect.value = '';
+        state.country = '';
         yearMinInput.value = 1978;
         yearMaxInput.value = 2021;
         syncYearControls('inputs');
@@ -850,35 +968,257 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 8. Pestaña de Itinerarios (3er Servicio)
-    function populateItinerarySelects(sites) {
-        const sorted = [...sites].sort((a,b) => a.name.localeCompare(b.name));
-        originSiteSelect.innerHTML = '<option value="">Selecciona origen...</option>';
-        destSiteSelect.innerHTML = '<option value="">Selecciona destino...</option>';
+    function haversineDist(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
 
-        sorted.forEach(s => {
-            const cleanTitle = cleanHtml(s.name);
-            const opt1 = document.createElement('option');
-            opt1.value = s.id;
-            opt1.textContent = `${cleanTitle} (${s.country})`;
-            originSiteSelect.appendChild(opt1);
+    function checkRouteFeasibility() {
+        const origId = parseInt(originSiteId.value);
+        const destId = parseInt(destSiteId.value);
 
-            const opt2 = document.createElement('option');
-            opt2.value = s.id;
-            opt2.textContent = `${cleanTitle} (${s.country})`;
-            destSiteSelect.appendChild(opt2);
+        if (!origId || !destId || origId === destId) {
+            routeDistanceHint.classList.add('hidden');
+            routeDistanceHint.innerHTML = '';
+            return;
+        }
+
+        const origSite = (state.sites || []).find(s => s.id === origId);
+        const destSite = (state.sites || []).find(s => s.id === destId);
+
+        if (!origSite || !destSite) {
+            routeDistanceHint.classList.add('hidden');
+            return;
+        }
+
+        const dist = haversineDist(origSite.latitude, origSite.longitude, destSite.latitude, destSite.longitude);
+
+        if (dist > 3500) {
+            routeDistanceHint.className = 'route-hint-box warning';
+            routeDistanceHint.innerHTML = `
+                <span>⚠️</span>
+                <div>
+                    <strong>Distancia muy elevada (${Math.round(dist).toLocaleString()} km).</strong>
+                    Los itinerarios terrestres recomendados son de hasta 3.500 km. Al cruzar masas continentales u océanos, el Worker seleccionará las mejores escalas disponibles.
+                </div>
+            `;
+            routeDistanceHint.classList.remove('hidden');
+        } else {
+            routeDistanceHint.className = 'route-hint-box info';
+            routeDistanceHint.innerHTML = `
+                <span>🚗</span>
+                <div>
+                    <strong>Ruta viable:</strong> Distancia directa aproximada de <strong>${Math.round(dist).toLocaleString()} km</strong> entre ${origSite.country} y ${destSite.country}.
+                </div>
+            `;
+            routeDistanceHint.classList.remove('hidden');
+        }
+    }
+
+    function setupSiteAutocomplete(inputId, hiddenId, clearBtnId, dropdownId) {
+        const input = document.getElementById(inputId);
+        const hidden = document.getElementById(hiddenId);
+        const clearBtn = document.getElementById(clearBtnId);
+        const dropdown = document.getElementById(dropdownId);
+
+        if (!input || !hidden || !clearBtn || !dropdown) return;
+
+        function renderMatches(q) {
+            if (!q || q.trim().length === 0) {
+                dropdown.classList.add('hidden');
+                dropdown.innerHTML = '';
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            const term = normText(q);
+            const enCountry = SPANISH_COUNTRIES_JS[term] || null;
+
+            const matches = (state.sites || []).filter(s => {
+                const name = normText(s.name);
+                const country = normText(s.country);
+                return name.includes(term) || country.includes(term) || (enCountry && country.includes(enCountry));
+            }).slice(0, 7);
+
+            if (matches.length === 0) {
+                dropdown.innerHTML = '<div style="padding:10px 14px; font-size:0.8rem; color:#94a3b8;">No se encontraron patrimonios</div>';
+                dropdown.classList.remove('hidden');
+                return;
+            }
+
+            dropdown.innerHTML = '';
+            matches.forEach(s => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `
+                    <span class="autocomplete-item-name">${cleanHtml(s.name)}</span>
+                    <span class="autocomplete-item-meta">📍 ${s.country} • ${s.region} (${s.date_inscribed})</span>
+                `;
+                item.addEventListener('click', () => {
+                    input.value = `${cleanHtml(s.name)} (${s.country})`;
+                    hidden.value = s.id;
+                    dropdown.classList.add('hidden');
+                    dropdown.innerHTML = '';
+                    checkRouteFeasibility();
+                });
+                dropdown.appendChild(item);
+            });
+
+            dropdown.classList.remove('hidden');
+        }
+
+        input.addEventListener('input', (e) => {
+            hidden.value = '';
+            renderMatches(e.target.value);
+            checkRouteFeasibility();
+        });
+
+        input.addEventListener('focus', () => {
+            if (input.value && !hidden.value) {
+                renderMatches(input.value);
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            hidden.value = '';
+            clearBtn.classList.add('hidden');
+            dropdown.classList.add('hidden');
+            checkRouteFeasibility();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
         });
     }
+
+    // Inicializar buscadores de autocompletado para creación y edición
+    setupSiteAutocomplete('origin-site-input', 'origin-site-id', 'clear-origin-btn', 'origin-autocomplete-list');
+    setupSiteAutocomplete('dest-site-input', 'dest-site-id', 'clear-dest-btn', 'dest-autocomplete-list');
+    setupSiteAutocomplete('edit-origin-input', 'edit-origin-id', 'clear-edit-origin-btn', 'edit-origin-autocomplete-list');
+    setupSiteAutocomplete('edit-dest-input', 'edit-dest-id', 'clear-edit-dest-btn', 'edit-dest-autocomplete-list');
 
     stopsSlider.addEventListener('input', (e) => {
         stopsVal.textContent = e.target.value;
     });
 
+    // Gestión del Modal de Edición de Itinerario
+    const editItineraryModal = document.getElementById('edit-itinerary-modal');
+    const closeEditItineraryBtn = document.getElementById('close-edit-itinerary-btn');
+    const cancelEditItineraryBtn = document.getElementById('cancel-edit-itinerary-btn');
+    const editItineraryForm = document.getElementById('edit-itinerary-form');
+    const editStopsSlider = document.getElementById('edit-stops-slider');
+    const editStopsVal = document.getElementById('edit-stops-val');
+
+    if (editStopsSlider && editStopsVal) {
+        editStopsSlider.addEventListener('input', (e) => {
+            editStopsVal.textContent = e.target.value;
+        });
+    }
+
+    if (closeEditItineraryBtn) {
+        closeEditItineraryBtn.addEventListener('click', () => {
+            editItineraryModal.classList.add('hidden');
+        });
+    }
+
+    if (cancelEditItineraryBtn) {
+        cancelEditItineraryBtn.addEventListener('click', () => {
+            editItineraryModal.classList.add('hidden');
+        });
+    }
+
+    if (editItineraryModal) {
+        editItineraryModal.addEventListener('click', (e) => {
+            if (e.target === editItineraryModal) editItineraryModal.classList.add('hidden');
+        });
+    }
+
+    if (editItineraryForm) {
+        editItineraryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('edit-itinerary-id').value);
+            const title = document.getElementById('edit-itinerary-title').value.trim();
+            const originId = parseInt(document.getElementById('edit-origin-id').value);
+            const destId = parseInt(document.getElementById('edit-dest-id').value);
+            const maxStops = parseInt(editStopsSlider.value);
+
+            if (!originId || !destId) {
+                alert('Por favor, selecciona origen y destino válidos desde las sugerencias desplegadas.');
+                return;
+            }
+
+            if (originId === destId) {
+                alert('El sitio de origen y destino deben ser diferentes.');
+                return;
+            }
+
+            const saveBtn = document.getElementById('save-edit-itinerary-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Guardando...';
+
+            try {
+                const res = await fetch(`/api/itineraries/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title,
+                        origin_site_id: originId,
+                        destination_site_id: destId,
+                        max_stops: maxStops
+                    })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    editItineraryModal.classList.add('hidden');
+
+                    // Si la ruta cambió y estaba seleccionada en el mapa, quitar trazado viejo
+                    if (data.route_changed && state.activeItineraryId === id) {
+                        if (state.itineraryRouteLayer) {
+                            map.removeLayer(state.itineraryRouteLayer);
+                            state.itineraryRouteLayer = null;
+                        }
+                        state.activeItineraryId = null;
+                    }
+
+                    await loadItineraries();
+                    if (data.route_changed) {
+                        setTimeout(loadItineraries, 1200);
+                        setTimeout(loadItineraries, 3000);
+                    }
+                } else {
+                    alert('Error al actualizar el itinerario.');
+                }
+            } catch (err) {
+                console.error('Error:', err);
+                alert('Error de conexión.');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Guardar Cambios';
+            }
+        });
+    }
+
     itineraryForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const title = document.getElementById('itinerary-title').value;
-        const originId = parseInt(originSiteSelect.value);
-        const destId = parseInt(destSiteSelect.value);
+        const originId = parseInt(originSiteId.value);
+        const destId = parseInt(destSiteId.value);
         const maxStops = parseInt(stopsSlider.value);
+
+        if (!originId || !destId) {
+            alert('Por favor, busca y selecciona un sitio de origen y de destino de las sugerencias desplegadas.');
+            return;
+        }
 
         if (originId === destId) {
             alert('El sitio de origen y destino deben ser diferentes.');
@@ -903,7 +1243,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok) {
                 document.getElementById('itinerary-title').value = '';
                 await loadItineraries();
-                alert('¡Solicitud enviada con éxito! El Worker procesará el itinerario óptimo.');
+                // Polling breve automático para actualizar el estado tras el procesado del worker
+                setTimeout(loadItineraries, 1200);
+                setTimeout(loadItineraries, 3000);
             } else {
                 alert('Error al crear la solicitud de ruta.');
             }
@@ -929,7 +1271,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             data.forEach(item => {
                 const card = document.createElement('div');
-                card.className = 'itinerary-card';
+                const isActive = state.activeItineraryId === item.id;
+                card.className = `itinerary-card${isActive ? ' active-route' : ''}`;
                 
                 const statusBadge = item.status === 'COMPLETED' 
                     ? '<span class="badge natural">Completado</span>'
@@ -937,17 +1280,34 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? '<span class="badge cultural">En proceso</span>' 
                         : '<span class="badge danger">Pendiente</span>');
 
+                const distDisplay = item.total_distance_km 
+                    ? `${Math.round(item.total_distance_km).toLocaleString()} km (${item.stops_count} paradas)`
+                    : 'Calculando distancia...';
+
+                const isLongRoute = item.total_distance_km && item.total_distance_km > 3500;
+                const warningTag = isLongRoute 
+                    ? '<span title="Trayecto de gran distancia / transcontinental" style="color:#d97706; font-size:0.75rem; font-weight:600; margin-left:6px;">⚠️ Gran distancia</span>'
+                    : '';
+
                 card.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span class="itinerary-card-title">${item.title}</span>
+                        <span class="itinerary-card-title">${cleanHtml(item.title)}</span>
                         ${statusBadge}
                     </div>
                     <div class="itinerary-card-meta">
-                        ${item.origin_name} ➔ ${item.destination_name}
+                        ${cleanHtml(item.origin_name)} ➔ ${cleanHtml(item.destination_name)}
                     </div>
-                    <div style="font-size:0.76rem; color:#64748b; display:flex; justify-content:space-between; align-items:center;">
-                        <span>${item.total_distance_km ? `${Math.round(item.total_distance_km).toLocaleString()} km` : 'Calculando distancia...'}</span>
-                        ${item.status === 'COMPLETED' ? `<button class="btn-text" onclick="window.viewRoute(${item.id})">🗺️ Ver en mapa</button>` : ''}
+                    <div style="font-size:0.76rem; color:#64748b; display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #e2e8f0;">
+                        <span>${distDisplay} ${warningTag}</span>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            ${item.status === 'COMPLETED' ? `
+                                <button class="btn-card-action ${isActive ? 'btn-active-route' : ''}" onclick="window.toggleRoute(${item.id})">
+                                    ${isActive ? '👁️ Ocultar' : '🗺️ Ver ruta'}
+                                </button>
+                            ` : ''}
+                            <button class="btn-card-action" onclick="window.editItinerary(${item.id})" title="Editar ruta">✏️ Editar</button>
+                            <button class="btn-card-action btn-danger-action" onclick="window.deleteItinerary(${item.id})" title="Eliminar ruta">🗑️</button>
+                        </div>
                     </div>
                 `;
                 itinerariesList.appendChild(card);
@@ -957,7 +1317,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.viewRoute = async function(itineraryId) {
+    window.toggleRoute = async function(itineraryId) {
+        // Si la ruta ya está activa en el mapa, deseleccionarla y quitar el trazado
+        if (state.activeItineraryId === itineraryId) {
+            if (state.itineraryRouteLayer) {
+                map.removeLayer(state.itineraryRouteLayer);
+                state.itineraryRouteLayer = null;
+            }
+            state.activeItineraryId = null;
+            loadItineraries();
+            return;
+        }
+
         try {
             const res = await fetch(`/api/itineraries/${itineraryId}`);
             const data = await res.json();
@@ -987,14 +1358,79 @@ document.addEventListener('DOMContentLoaded', () => {
                     color: '#fff',
                     weight: 2,
                     fillOpacity: 1
-                }).bindPopup(`<b>Parada ${idx + 1}:</b> ${s.name} (${s.country})`);
+                }).bindPopup(`<b>Parada ${idx + 1}:</b> ${cleanHtml(s.name)} (${s.country})`);
                 state.itineraryRouteLayer.addLayer(stopMarker);
             });
 
             state.itineraryRouteLayer.addTo(map);
             map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+
+            // Si hay advertencia de gran distancia / transcontinental, mostrar aviso en el trazado
+            if (data.route_data.warning) {
+                polyline.bindPopup(`<strong>ℹ️ Aviso de escala:</strong><br>${data.route_data.warning}`).openPopup();
+            }
+
+            state.activeItineraryId = itineraryId;
+            loadItineraries();
         } catch (e) {
             console.error('Error al pintar ruta:', e);
+        }
+    };
+
+    window.viewRoute = window.toggleRoute;
+
+    window.deleteItinerary = async function(itineraryId) {
+        if (!confirm('¿Deseas eliminar este itinerario permanentemente?')) return;
+        try {
+            const res = await fetch(`/api/itineraries/${itineraryId}`, { method: 'DELETE' });
+            if (res.ok) {
+                if (state.activeItineraryId === itineraryId) {
+                    if (state.itineraryRouteLayer) {
+                        map.removeLayer(state.itineraryRouteLayer);
+                        state.itineraryRouteLayer = null;
+                    }
+                    state.activeItineraryId = null;
+                }
+                await loadItineraries();
+            } else {
+                alert('No se pudo eliminar el itinerario.');
+            }
+        } catch (e) {
+            console.error('Error al eliminar itinerario:', e);
+            alert('Error de conexión.');
+        }
+    };
+
+    window.editItinerary = async function(itineraryId) {
+        try {
+            const res = await fetch(`/api/itineraries/${itineraryId}`);
+            const data = await res.json();
+            if (!data) return;
+
+            document.getElementById('edit-itinerary-id').value = data.id;
+            document.getElementById('edit-itinerary-title').value = data.title;
+            
+            const origSite = (state.sites || []).find(s => s.id === data.origin_site_id);
+            const destSite = (state.sites || []).find(s => s.id === data.destination_site_id);
+            
+            document.getElementById('edit-origin-input').value = origSite 
+                ? `${cleanHtml(origSite.name)} (${origSite.country})` 
+                : (data.origin_name || '');
+            document.getElementById('edit-origin-id').value = data.origin_site_id;
+            
+            document.getElementById('edit-dest-input').value = destSite 
+                ? `${cleanHtml(destSite.name)} (${destSite.country})` 
+                : (data.destination_name || '');
+            document.getElementById('edit-dest-id').value = data.destination_site_id;
+
+            const stops = data.max_stops || 4;
+            document.getElementById('edit-stops-slider').value = stops;
+            document.getElementById('edit-stops-val').textContent = stops;
+
+            editItineraryModal.classList.remove('hidden');
+        } catch (e) {
+            console.error('Error al cargar itinerario para edición:', e);
+            alert('Error al obtener datos del itinerario.');
         }
     };
 

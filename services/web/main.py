@@ -1,14 +1,82 @@
 import os
 import re
 import html
+import mimetypes
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+# Registrar MIME types explícitos para evitar que Windows asocie .js a text/plain
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+
 import db
+from db import norm_text
+
+# Mapeo de nombres comunes de países en español al estándar del dataset (inglés)
+SPANISH_COUNTRY_SYNONYMS = {
+    "espana": "Spain",
+    "españa": "Spain",
+    "francia": "France",
+    "italia": "Italy",
+    "alemania": "Germany",
+    "reino unido": "United Kingdom",
+    "inglaterra": "United Kingdom",
+    "gran bretaña": "United Kingdom",
+    "gran bretana": "United Kingdom",
+    "estados unidos": "United States",
+    "eeuu": "United States",
+    "usa": "United States",
+    "japon": "Japan",
+    "japón": "Japan",
+    "china": "China",
+    "rusia": "Russian",
+    "grecia": "Greece",
+    "turquia": "Türkiye",
+    "turquía": "Türkiye",
+    "marruecos": "Morocco",
+    "egipto": "Egypt",
+    "mexico": "Mexico",
+    "méxico": "Mexico",
+    "peru": "Peru",
+    "perú": "Peru",
+    "brasil": "Brazil",
+    "india": "India",
+    "paises bajos": "Netherlands",
+    "países bajos": "Netherlands",
+    "holanda": "Netherlands",
+    "suiza": "Switzerland",
+    "austria": "Austria",
+    "belgica": "Belgium",
+    "bélgica": "Belgium",
+    "suecia": "Sweden",
+    "noruega": "Norway",
+    "polonia": "Poland",
+    "portugal": "Portugal",
+    "canada": "Canada",
+    "canadá": "Canada",
+    "australia": "Australia",
+    "argentina": "Argentina",
+    "colombia": "Colombia",
+    "chile": "Chile",
+    "cuba": "Cuba",
+    "ecuador": "Ecuador",
+    "guatemala": "Guatemala",
+    "bolivia": "Bolivia",
+    "croacia": "Croatia",
+    "jordania": "Jordan",
+    "iran": "Iran",
+    "irán": "Iran",
+    "irak": "Iraq",
+    "siria": "Syria",
+    "tunez": "Tunisia",
+    "túnez": "Tunisia",
+    "argelia": "Algeria",
+    "tailandia": "Thailand"
+}
 
 app = FastAPI(
     title="UNESCO World Heritage Explorer",
@@ -25,12 +93,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Middleware para forzar no-cache en ficheros estáticos durante desarrollo
+@app.middleware("http")
+async def no_cache_static_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/static") or request.url.path == "/":
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
 # Modelos Pydantic
 class ItineraryRequest(BaseModel):
     title: Optional[str] = Field(default="Ruta personalizada", description="Nombre o título de la ruta")
     origin_site_id: int = Field(..., description="ID del sitio de origen")
     destination_site_id: int = Field(..., description="ID del sitio de destino")
     max_stops: int = Field(default=4, ge=1, le=10, description="Número máximo de paradas intermedias")
+
+
+class ItineraryUpdateRequest(BaseModel):
+    title: Optional[str] = Field(None, description="Nuevo nombre o título de la ruta")
+    origin_site_id: Optional[int] = Field(None, description="Nuevo ID del sitio de origen")
+    destination_site_id: Optional[int] = Field(None, description="Nuevo ID del sitio de destino")
+    max_stops: Optional[int] = Field(None, ge=1, le=10, description="Nuevo número de paradas")
 
 
 # Función para sanitizar nombres de sitios (eliminar etiquetas HTML sucias del dataset)
@@ -93,9 +178,23 @@ def list_sites(
     params = []
 
     if search:
-        query += " AND (name ILIKE %s OR country ILIKE %s)"
-        pattern = f"%{search.strip()}%"
-        params.extend([pattern, pattern])
+        norm_q = norm_text(search)
+        pattern = f"%{norm_q}%"
+        
+        # Comprobar si coincide con algún país en español
+        matched_en_country = None
+        for es_name, en_name in SPANISH_COUNTRY_SYNONYMS.items():
+            if norm_q == es_name or norm_q in es_name:
+                matched_en_country = en_name
+                break
+        
+        if matched_en_country:
+            en_pattern = f"%{norm_text(matched_en_country)}%"
+            query += " AND (NORM(name) LIKE %s OR NORM(country) LIKE %s OR NORM(country) LIKE %s)"
+            params.extend([pattern, pattern, en_pattern])
+        else:
+            query += " AND (NORM(name) LIKE %s OR NORM(country) LIKE %s)"
+            params.extend([pattern, pattern])
 
     if category:
         query += " AND category = %s"
@@ -407,4 +506,63 @@ def get_itinerary(itinerary_id: int):
         except Exception:
             pass
     return itinerary
+
+
+@app.put("/api/itineraries/{itinerary_id}", tags=["Itinerarios (3er Servicio)"])
+def update_itinerary(itinerary_id: int, req: ItineraryUpdateRequest):
+    """Actualiza un itinerario. Si se modifican origen, destino o paradas, se vuelve a encolar para recálculo."""
+    curr = db.execute_query("SELECT * FROM itineraries WHERE id = %s", (itinerary_id,), fetch_one=True)
+    if not curr:
+        raise HTTPException(status_code=404, detail="Itinerario no encontrado")
+
+    new_title = req.title.strip() if req.title and req.title.strip() else curr["title"]
+    new_origin = req.origin_site_id if req.origin_site_id is not None else curr["origin_site_id"]
+    new_dest = req.destination_site_id if req.destination_site_id is not None else curr["destination_site_id"]
+    new_stops = req.max_stops if req.max_stops is not None else curr["max_stops"]
+
+    # Verificar existencia si cambiaron los sitios
+    if new_origin != curr["origin_site_id"]:
+        orig = db.execute_query("SELECT id FROM heritage_sites WHERE id = %s", (new_origin,), fetch_one=True)
+        if not orig:
+            raise HTTPException(status_code=400, detail="Sitio de origen inválido")
+    if new_dest != curr["destination_site_id"]:
+        dest = db.execute_query("SELECT id FROM heritage_sites WHERE id = %s", (new_dest,), fetch_one=True)
+        if not dest:
+            raise HTTPException(status_code=400, detail="Sitio de destino inválido")
+
+    route_changed = (new_origin != curr["origin_site_id"] or 
+                     new_dest != curr["destination_site_id"] or 
+                     new_stops != curr["max_stops"])
+
+    if route_changed:
+        query = """
+            UPDATE itineraries
+            SET title = %s, origin_site_id = %s, destination_site_id = %s, max_stops = %s,
+                status = 'PENDING', total_distance_km = NULL, stops_count = 0, route_data = NULL, completed_at = NULL
+            WHERE id = %s
+        """
+        db.execute_statement(query, (new_title, new_origin, new_dest, new_stops, itinerary_id))
+        msg = "Itinerario modificado y re-encolado en el 3er servicio para cálculo geoespacial."
+    else:
+        query = "UPDATE itineraries SET title = %s WHERE id = %s"
+        db.execute_statement(query, (new_title, itinerary_id))
+        msg = "Título del itinerario actualizado con éxito."
+
+    return {
+        "id": itinerary_id,
+        "title": new_title,
+        "status": "PENDING" if route_changed else curr["status"],
+        "route_changed": route_changed,
+        "message": msg
+    }
+
+
+@app.delete("/api/itineraries/{itinerary_id}", tags=["Itinerarios (3er Servicio)"])
+def delete_itinerary(itinerary_id: int):
+    """Elimina permanentemente un itinerario de la base de datos."""
+    curr = db.execute_query("SELECT id FROM itineraries WHERE id = %s", (itinerary_id,), fetch_one=True)
+    if not curr:
+        raise HTTPException(status_code=404, detail="Itinerario no encontrado")
+    db.execute_statement("DELETE FROM itineraries WHERE id = %s", (itinerary_id,))
+    return {"message": "Itinerario eliminado correctamente", "id": itinerary_id}
 

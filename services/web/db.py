@@ -2,6 +2,7 @@ import os
 import sys
 import time
 import sqlite3
+import unicodedata
 
 # Configuración de PostgreSQL mediante variables de entorno
 DB_HOST = os.getenv("DB_HOST", "db")
@@ -20,6 +21,14 @@ except ImportError:
 
 # Ruta a la BBDD SQLite local de desarrollo (fallback fuera de Docker)
 DEV_DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "unesco_dev.db"))
+
+
+def norm_text(val):
+    """Normaliza texto eliminando acentos/diacríticos y pasando a minúsculas para búsquedas flexibles."""
+    if not val:
+        return ""
+    nfkd = unicodedata.normalize('NFKD', str(val))
+    return "".join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
 
 
 def get_postgres_connection(retries: int = 3, delay: float = 1.0):
@@ -49,7 +58,14 @@ def get_postgres_connection(retries: int = 3, delay: float = 1.0):
 def get_sqlite_conn():
     conn = sqlite3.connect(DEV_DB_PATH)
     conn.row_factory = sqlite3.Row
+    # Registrar función personalizada NORM para búsquedas insensibles a mayúsculas y acentos
+    conn.create_function("NORM", 1, norm_text)
     return conn
+
+
+def adapt_query_for_postgres(query: str):
+    """Adapta sintaxis personalizada a PostgreSQL estándar."""
+    return query.replace("NORM(", "LOWER(")
 
 
 def adapt_query_for_sqlite(query: str):
@@ -70,7 +86,7 @@ def execute_query(query: str, params: tuple = None, fetch_one: bool = False):
             conn = get_postgres_connection(retries=2, delay=0.5)
             try:
                 with conn.cursor() as cur:
-                    cur.execute(query, params or ())
+                    cur.execute(adapt_query_for_postgres(query), params or ())
                     if fetch_one:
                         row = cur.fetchone()
                         return dict(row) if row else None

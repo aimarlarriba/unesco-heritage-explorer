@@ -52,13 +52,24 @@ services:
     networks:
       - app-network
 
-  # 3. Módulo de análisis (Servicio adicional de libre elección)
-  # extra-service:
-  #   build: ./services/extra-service
-  #   image: ${DOCKERHUB_USERNAME:-unesco}/analisis-service:latest
-  #   restart: unless-stopped
-  #   networks:
-  #     - app-network
+  # 3. Módulo de análisis (3er Servicio Base obligatorio)
+  extra-service:
+    build: ./services/extra-service
+    image: ${DOCKERHUB_USERNAME:-unesco}/extra-service:latest
+    container_name: unesco-worker
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      POLL_INTERVAL: 3
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
 
 volumes:
   db-data:
