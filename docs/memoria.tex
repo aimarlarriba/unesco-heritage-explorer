@@ -78,23 +78,40 @@
 % --- PORTADA ---
 \begin{titlepage}
     \centering
-    \vspace*{1.2cm}
+    \vspace*{0.8cm}
     
-    {\Large\textbf{Universidad del País Vasco / Euskal Herriko Unibertsitatea}}\\[0.2cm]
-    {\large Escuela de Ingeniería de Bilbao}\\[0.2cm]
-    {\normalsize Grado en Ingeniería Informática}\\[2.5cm]
+    {\Large\textbf{Universidad del País Vasco / Euskal Herriko Unibertsitatea}}\\[0.25cm]
+    {\large Escuela de Ingeniería de Bilbao}\\[0.15cm]
+    {\normalsize Grado en Ingeniería Informática}\\[1.8cm]
     
-    {\huge\textbf{UNESCO Heritage Explorer}}\\[0.5cm]
-    {\Large\textbf{Memoria de Prácticas: Despliegue con Docker y Kubernetes}}\\[2cm]
+    \rule{\linewidth}{1.2pt}\\[0.5cm]
+    {\huge\textbf{UNESCO Heritage Explorer}}\\[0.35cm]
+    {\large\textbf{Memoria de Prácticas: Despliegue con Docker y Kubernetes}}\\[0.3cm]
+    \rule{\linewidth}{1.2pt}\\[1.5cm]
     
-    \begin{minipage}{0.85\textwidth}
+    {\large\textbf{Administración de Sistemas --- Curso 2026/2027}}\\[2.5cm]
+    
+    \begin{minipage}[t]{0.48\textwidth}
         \begin{flushleft}
-            \textbf{Asignatura:} Administración de Sistemas (Curso 2026/2027)\\[0.2cm]
-            \textbf{Estudiante:} Aimar Larriba\\[0.2cm]
-            \textbf{Profesor evaluador:} Unai López Novoa (\texttt{ulopeznovoa})\\[0.2cm]
-            \textbf{Repositorio GitHub (Privado):}\\
-            \url{https://github.com/aimarlarriba/unesco-heritage-explorer}
+            \textbf{Estudiante:}\\
+            Aimar Larriba\\[0.1cm]
+            \small\textit{aimarlarriba12@gmail.com}
         \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.48\textwidth}
+        \begin{flushright}
+            \textbf{Profesor evaluador:}\\
+            Unai López Novoa\\[0.1cm]
+            \small\texttt{ulopeznovoa} (GitHub)
+        \end{flushright}
+    \end{minipage}\\[2.0cm]
+    
+    \begin{minipage}{0.95\textwidth}
+        \centering
+        \textbf{Repositorio GitHub (Privado):}\\
+        \url{https://github.com/aimarlarriba/unesco-heritage-explorer}\\[0.1cm]
+        \small\textit{(Acceso de colaborador otorgado a \texttt{ulopeznovoa})}
     \end{minipage}
     
     \vfill
@@ -122,11 +139,6 @@ En relación con la motivación de la temática elegida, se ha optado por este c
 
 Asimismo, esta distribución ha facilitado la posterior migración y despliegue tanto en Docker Compose como en Kubernetes. La separación en contenedores independientes ha permitido trabajar de forma ordenada en la configuración de redes puente, la gestión de volúmenes persistentes y la aplicación de buenas prácticas de seguridad vistas en clase, tales como la ejecución de los servicios sin privilegios de root y el autoescalado de réplicas en momentos de mayor carga mediante HPA.
 
-\vspace{0.4cm}
-\noindent\textbf{Repositorio de código fuente (Privado):}\\
-\url{https://github.com/aimarlarriba/unesco-heritage-explorer}\\
-\textit{Acceso de colaborador otorgado al usuario del profesor: \texttt{ulopeznovoa}.}
-
 % ==============================================================================
 % 2. FUENTE DE DATOS
 % ==============================================================================
@@ -134,9 +146,9 @@ Asimismo, esta distribución ha facilitado la posterior migración y despliegue 
 
 \begin{itemize}
     \item \textbf{Nombre del dataset:} UNESCO World Heritage Sites (tangibles) 2021.
-    \item \textbf{Origen y enlace público:} Kaggle Open Datasets\\
-    \url{https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021}
-    \item \textbf{Descripción de los datos:} El conjunto de datos consta de 1.155 registros en formato CSV correspondientes a los bienes tangibles catalogados hasta el año 2021. Cada registro contiene 14 campos: identificador, nombre del sitio, descripción textual, año de inscripción, indicador de peligro (\texttt{danger}), año de salida de peligro (\texttt{date\_end}), coordenadas geográficas (\texttt{latitude}, \texttt{longitude}), extensión en hectáreas, tipología (\texttt{category}: Cultural, Natural o Mixto), país soberano, región continental, código ISO y si es transfronterizo.
+    \item \textbf{Autor y procedencia:} Ramjas Maurya (recopilación en Kaggle), obtenido a partir de los datos abiertos oficiales del \textit{UNESCO World Heritage Centre}.
+    \item \textbf{Enlace público:} \url{https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021}
+    \item \textbf{Descripción y utilidad:} El conjunto de datos consta de 1.155 registros en formato CSV correspondientes a los bienes tangibles catalogados hasta el año 2021. Cada registro contiene 14 campos: identificador, nombre del sitio, descripción textual, año de inscripción, indicador de peligro (\texttt{danger}), año de salida de peligro (\texttt{date\_end}), coordenadas geográficas (\texttt{latitude}, \texttt{longitude}), extensión en hectáreas, tipología (\texttt{category}: Cultural, Natural o Mixto), país soberano, región continental, código ISO y si es transfronterizo. En la aplicación, estos atributos permiten geolocalizar los monumentos sobre el mapa, alimentar los filtros dinámicos y calcular los itinerarios turísticos en el servicio worker.
     \item \textbf{Procesamiento e importación:} Para la importación se limpiaron los registros eliminando etiquetas HTML residuales en los nombres y se generaron los scripts SQL correspondientes dentro del directorio \texttt{services/db/init/} (\texttt{01-create-tables.sql} y \texttt{02-populate-data.sql}). Asimismo, se crearon índices sobre las columnas más consultadas (\texttt{country}, \texttt{category}, \texttt{region}, \texttt{danger}) para optimizar los tiempos de respuesta en las búsquedas y filtros.
 \end{itemize}
 
