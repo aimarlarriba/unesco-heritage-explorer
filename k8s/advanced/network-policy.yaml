@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-network-policy
+  labels:
+    app.kubernetes.io/name: unesco-heritage-explorer
+    app.kubernetes.io/component: security-policy
+spec:
+  podSelector:
+    matchLabels:
+      app: unesco-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: unesco-web
+        - podSelector:
+            matchLabels:
+              app: unesco-worker
+      ports:
+        - protocol: TCP
+          port: 5432
+

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker-service
+  labels:
+    app.kubernetes.io/name: unesco-heritage-explorer
+    app.kubernetes.io/component: background-worker
+spec:
+  type: ClusterIP
+  ports:
+    - name: worker-internal
+      port: 5000
+      targetPort: 5000
+      protocol: TCP
+  selector:
+    app: unesco-worker
+

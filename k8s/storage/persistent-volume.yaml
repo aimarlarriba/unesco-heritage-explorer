@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: unesco-db-pv
+  labels:
+    type: local
+    app.kubernetes.io/name: unesco-heritage-explorer
+    app.kubernetes.io/component: database
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: standard
+  hostPath:
+    path: "/data/unesco-db"
+
