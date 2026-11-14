@@ -61,14 +61,8 @@ La aplicación está diseñada bajo el paradigma de microservicios contenerizado
 │   ├── services/                 # Services (db: ClusterIP, web: NodePort 30080)
 │   └── advanced/                 # Funcionalidades avanzadas (HPA, Ingress, NetworkPolicy)
 │
-├── scripts/                      # Automatización de despliegue, limpieza y Docker Hub
-│   ├── build-and-push-dockerhub.*# Script para compilar y subir a Docker Hub
-│   ├── deploy-k8s.*              # Script de despliegue ordenado en Kubernetes
-│   └── cleanup-k8s.*             # Script de desmantelamiento de recursos K8s
-│
 └── docs/                         # Documentación oficial de la entrega
-    ├── plantilla-memoria.md      # Memoria técnica completa (para exportar a PDF)
-    └── diagramas/                # Diagramas de flujo y arquitectura
+    └── plantilla-memoria.md      # Memoria técnica completa (para exportar a PDF)
 ```
 
 ---
@@ -99,9 +93,12 @@ docker compose down
 Compatible con **Minikube**, **K3s** y **Google Kubernetes Engine (GKE)**:
 
 ```bash
-# Opción automática (aplica config, storage, services, deployments y advanced en orden):
-./scripts/deploy-k8s.sh          # En Linux / Mac / WSL
-.\scripts\deploy-k8s.ps1          # En Windows PowerShell
+# Aplicar manifiestos en orden de dependencias:
+kubectl apply -f k8s/config/
+kubectl apply -f k8s/storage/
+kubectl apply -f k8s/services/
+kubectl apply -f k8s/deployments/
+kubectl apply -f k8s/advanced/
 
 # Acceso al servicio web (NodePort 30080):
 minikube service web-service     # En Minikube

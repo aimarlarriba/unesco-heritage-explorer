@@ -174,16 +174,14 @@ Se ha diseñado el despliegue con manifiestos declarativos estándar de Kubernet
    ```bash
    minikube start
    ```
-2. Ejecutar el script automatizado de despliegue en orden de dependencias:
+2. Aplicar los manifiestos declarativos en orden de dependencias:
    ```bash
-   # En Linux / Mac / WSL:
-   chmod +x ./scripts/deploy-k8s.sh
-   ./scripts/deploy-k8s.sh
-
-   # O en Windows (PowerShell):
-   .\scripts\deploy-k8s.ps1
+   kubectl apply -f k8s/config/
+   kubectl apply -f k8s/storage/
+   kubectl apply -f k8s/services/
+   kubectl apply -f k8s/deployments/
+   kubectl apply -f k8s/advanced/
    ```
-   *(Alternativamente, de forma manual: `kubectl apply -f k8s/config/`, `kubectl apply -f k8s/storage/`, `kubectl apply -f k8s/services/`, `kubectl apply -f k8s/deployments/` y `kubectl apply -f k8s/advanced/`)*.
 3. Verificar que todos los pods están en estado `Running`:
    ```bash
    kubectl get pods -o wide
@@ -196,7 +194,11 @@ Se ha diseñado el despliegue con manifiestos declarativos estándar de Kubernet
    - O directamente accediendo a: `http://localhost:30080` (o IP del nodo en el puerto `30080`).
 5. Para desmantelar el clúster limpiamente:
    ```bash
-   ./scripts/cleanup-k8s.sh
+   kubectl delete -f k8s/advanced/ --ignore-not-found
+   kubectl delete -f k8s/deployments/ --ignore-not-found
+   kubectl delete -f k8s/services/ --ignore-not-found
+   kubectl delete -f k8s/storage/ --ignore-not-found
+   kubectl delete -f k8s/config/ --ignore-not-found
    ```
 
 ---
@@ -241,4 +243,4 @@ El repositorio sigue la convención estándar de la industria para arquitecturas
 - **Estructura modular por responsabilidades:** En lugar de mezclar dependencias, cada servicio reside en su propio directorio independiente bajo `services/` (`services/web`, `services/db`, `services/extra-service`), conteniendo cada uno su propio `Dockerfile`, manifiesto de dependencias (`requirements.txt`), scripts de arranque y código fuente. Esto garantiza un desacoplamiento estricto y permite compilar o escalar cada componente de forma aislada.
 - **Separación de manifiestos Kubernetes (`k8s/`):** Los archivos YAML de orquestación se han categorizado por tipo de recurso en subdirectorios temáticos (`k8s/config/`, `k8s/storage/`, `k8s/deployments/`, `k8s/services/`, `k8s/advanced/`), permitiendo un despliegue progresivo y facilitando al evaluador la inspección de cada tecnología.
 - **Gestión segura de configuración:** Se mantiene un archivo `.env.example` en la raíz con valores de muestra seguros y documentados, protegiendo las credenciales reales mediante `.gitignore` para evitar fugas de información en el historial de control de versiones.
-- **Automatización y documentación:** Se han incorporado scripts ejecutables en `scripts/` (`deploy-k8s.*`, `cleanup-k8s.*`, `build-and-push-dockerhub.*`) compatibles con entornos Unix y Windows, junto con una memoria técnica completa en `docs/plantilla-memoria.md` para facilitar la reproducción inmediata del entorno de evaluación.
+- **Documentación y reproducibilidad:** Se incluye la memoria técnica completa en `docs/plantilla-memoria.md`, un archivo `docker-compose.yml` unificado y los manifiestos declarativos de Kubernetes para facilitar la reproducción inmediata del entorno de evaluación.
