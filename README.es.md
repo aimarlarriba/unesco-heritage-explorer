@@ -74,8 +74,9 @@ La aplicación no bloquea el hilo HTTP principal al solicitar itinerarios transc
 
 ### 2. 💾 Persistencia de Datos y Carga Automatizada (DDL)
 * **Docker Compose:** Los datos y rutas calculadas se almacenan en el volumen nominal `db-data`, preservando toda la información tras la destrucción y recreación de contenedores (`docker compose down`).
-* **Kubernetes:** Se implementa un par declarativo `PersistentVolume` (2Gi con política `Retain`) y `PersistentVolumeClaim` (1Gi con modo `ReadWriteOnce`), montado en el subdirectorio de datos del pod PostgreSQL con estrategia de despliegue `Recreate` para prevenir corrupción por concurrencia.
-* **Carga Inicial Autocontenida:** La imagen Docker de la base de datos incorpora los scripts `01-create-tables.sql` y `02-populate-data.sql` en `/docker-entrypoint-initdb.d/`, indexando columnas clave (`country`, `category`, `region`, `danger`) para garantizar tiempos de respuesta sub-milisegundo.
+* **Kubernetes:** Se implementa un par declarativo `PersistentVolume` (2Gi con política `Retain`) y `PersistentVolumeClaim` (1Gi con modo `ReadWriteOnce`), montado en el subdirectorio de datos del pod PostgreSQL con estrategia de despliegue `Recreate`. El PV cuenta con `hostPath.type: DirectoryOrCreate` para asegurar la provisión autónoma sin intervención manual.
+* **Carga Declarativa y Volumen Proyectado:** En Kubernetes, para eludir el límite estricto de anotaciones de 256 KiB (`kubectl.kubernetes.io/last-applied-configuration`), el catálogo de 1.155 registros se divide en 6 ConfigMaps modulares (`db-data-part1` a `db-data-part6`) inyectados junto con los scripts DDL mediante un volumen proyectado (`projected volume`) en `/docker-entrypoint-initdb.d/`, garantizando una inicialización desatendida.
+* **Tolerancias de Nodo y Control-Plane:** Los tres Deployments declaran `tolerations` nativas para `node-role.kubernetes.io/control-plane` y `master` (`NoSchedule`), permitiendo su ejecución inmediata en clústeres mononodo como K3s o Minikube sin des-taintear nodos manualmente.
 
 ### 3. 🛡️ Seguridad Proactiva & Principio de Menor Privilegio (Least Privilege)
 * **Contenedores sin privilegios:** Los contenedores de aplicación web y worker crean y conmutan explícitamente a un usuario de sistema dedicado `appuser` (UID 1000), garantizando tanto en Dockerfile como en el `securityContext` de Kubernetes (`runAsNonRoot: true`, `runAsUser: 1000`) que ningún proceso se ejecute con privilegios de root.
@@ -119,8 +120,14 @@ La aplicación no bloquea el hilo HTTP principal al solicitar itinerarios transc
 │
 ├── k8s/                               # Manifiestos declarativos de Kubernetes
 │   ├── config/                        # ConfigMaps y Secrets (credenciales en Base64)
-│   ├── storage/                       # PersistentVolume (2Gi) y PersistentVolumeClaim (1Gi)
-│   ├── deployments/                   # Deployments (web: 2 réplicas, db: Recreate, worker)
+│   │   ├── configmap.yaml             # Variables de entorno operativas
+│   │   ├── secret.yaml                # Credenciales codificadas en Base64
+│   │   ├── db-init-configmap.yaml     # Esquema DDL inicial (01-create-tables.sql)
+│   │   └── db-data-configmap.yaml     # 1.155 registros UNESCO particionados en 6 ConfigMaps
+│   ├── storage/                       # Almacenamiento persistente (PV DirectoryOrCreate y PVC 1Gi)
+│   │   ├── persistent-volume.yaml
+│   │   └── persistent-volume-claim.yaml
+│   ├── deployments/                   # Deployments con tolerancias a control-plane (web, db, worker)
 │   ├── services/                      # Services (db: ClusterIP, web: NodePort 30080, worker)
 │   └── advanced/                      # Recursos avanzados (HPA, Ingress y NetworkPolicy)
 │
@@ -171,30 +178,37 @@ docker compose down
 
 ---
 
-## ☸️ Despliegue con Kubernetes (Minikube / K3s / GKE)
+## ☸️ Despliegue con Kubernetes (K3s, Minikube...)
 
-El despliegue ha sido diseñado para aplicarse de forma ordenada respetando el árbol de dependencias de la infraestructura.
+El despliegue está diseñado de forma 100 % declarativa y optimizado para entornos de evaluación ligera utilizando **K3s** (distribución certificada por la CNCF con consumo de memoria inferior a 512 MiB de RAM), garantizando total portabilidad con Minikube o clústeres cloud gestionados (GKE).
 
-### 1. Iniciar el clúster local (ejemplo con Minikube)
+### 1. Preparar el clúster (Entorno de referencia: K3s)
+Si se ejecuta sobre un nodo o máquina virtual con K3s instalado:
 ```bash
-minikube start
+# 1. Comprobar que el servicio K3s está activo
+sudo systemctl status k3s
+
+# 2. Verificar que el nodo está disponible y en estado Ready
+kubectl get nodes
 ```
+*(Si se prefiere evaluar en Minikube: `minikube start`)*
 
 ### 2. Aplicar los manifiestos en orden jerárquico
+Gracias a las tolerancias declarativas a taints de `control-plane`, el aprovisionamiento de volumen con `DirectoryOrCreate` y la carga modular de datos en ConfigMaps proyectados, el despliegue es completamente desatendido:
 ```bash
 # 1. Configuración, variables y credenciales en base64
 kubectl apply -f k8s/config/
 
-# 2. Almacenamiento persistente (PV y PVC)
+# 2. Almacenamiento persistente (PV DirectoryOrCreate y PVC 1Gi)
 kubectl apply -f k8s/storage/
 
-# 3. Servicios internos y puntos de acceso
+# 3. Servicios internos (ClusterIP) y punto de acceso externo (NodePort)
 kubectl apply -f k8s/services/
 
-# 4. Despliegues de microservicios (Deployments)
+# 4. Despliegues de microservicios con tolerancias y sondas de salud
 kubectl apply -f k8s/deployments/
 
-# 5. Funcionalidades avanzadas (HPA, Ingress, NetworkPolicy)
+# 5. Funcionalidades avanzadas (HPA, Ingress y NetworkPolicy)
 kubectl apply -f k8s/advanced/
 ```
 
@@ -206,9 +220,14 @@ kubectl get hpa
 ```
 
 ### 4. Acceder al servicio web
-* **Acceso directo mediante NodePort:**
+* **Acceso directo en K3s mediante NodePort (30080):**
   ```text
-  http://localhost:30080  (o <IP-Nodo-K8s>:30080)
+  http://localhost:30080  (o http://<IP-Nodo-K3s>:30080)
+  ```
+* **Acceso mediante Ingress (`unesco.local`):**
+  Añadir la resolución local a `/etc/hosts` (`127.0.0.1 unesco.local`) y abrir en el navegador:
+  ```text
+  http://unesco.local
   ```
 * **En Minikube:**
   ```bash
@@ -218,10 +237,10 @@ kubectl get hpa
 ### 5. Limpieza ordenada de recursos
 ```bash
 kubectl delete -f k8s/advanced/ --ignore-not-found
-kubectl delete -f k8s/deployments/ --ignore-not-found
 kubectl delete -f k8s/services/ --ignore-not-found
-kubectl delete -f k8s/storage/ --ignore-not-found
+kubectl delete -f k8s/deployments/ --ignore-not-found
 kubectl delete -f k8s/config/ --ignore-not-found
+kubectl delete -f k8s/storage/ --ignore-not-found
 ```
 
 ---
