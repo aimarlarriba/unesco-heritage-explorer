@@ -1,5 +1,3 @@
-version: '3.8'
-
 # ==============================================================================
 # Docker Compose - Entrega Administración de Sistemas (UPV/EHU)
 # Aplicación: Sitios Patrimonio de la Humanidad (UNESCO)
