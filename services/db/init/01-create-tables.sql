@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS heritage_sites (
     category VARCHAR(50) NOT NULL,
     country VARCHAR(255) NOT NULL,
     region VARCHAR(100) NOT NULL,
-    iso_code VARCHAR(50),
+    iso_code VARCHAR(100),
     transboundary BOOLEAN DEFAULT FALSE
 );
 
@@ -28,6 +28,25 @@ CREATE INDEX IF NOT EXISTS idx_heritage_sites_category ON heritage_sites(categor
 CREATE INDEX IF NOT EXISTS idx_heritage_sites_region ON heritage_sites(region);
 CREATE INDEX IF NOT EXISTS idx_heritage_sites_date ON heritage_sites(date_inscribed);
 CREATE INDEX IF NOT EXISTS idx_heritage_sites_danger ON heritage_sites(danger);
+
+-- Compatibilidad de operadores boolean / integer (soporta filtros con danger = 1 o danger = TRUE)
+CREATE OR REPLACE FUNCTION boolean_eq_int(b boolean, i integer) RETURNS boolean AS $$
+SELECT b = (i <> 0);
+$$ LANGUAGE sql IMMUTABLE;
+
+CREATE OR REPLACE FUNCTION int_eq_boolean(i integer, b boolean) RETURNS boolean AS $$
+SELECT (i <> 0) = b;
+$$ LANGUAGE sql IMMUTABLE;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_operator WHERE oprname = '=' AND oprleft = 'boolean'::regtype AND oprright = 'integer'::regtype) THEN
+        CREATE OPERATOR = (LEFTARG = boolean, RIGHTARG = integer, FUNCTION = boolean_eq_int, COMMUTATOR = =);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_operator WHERE oprname = '=' AND oprleft = 'integer'::regtype AND oprright = 'boolean'::regtype) THEN
+        CREATE OPERATOR = (LEFTARG = integer, RIGHTARG = boolean, FUNCTION = int_eq_boolean, COMMUTATOR = =);
+    END IF;
+END $$;
 
 -- 2. Tabla para el 3er Servicio (Worker de Itinerarios y Análisis Geoespacial)
 CREATE TABLE IF NOT EXISTS itineraries (
