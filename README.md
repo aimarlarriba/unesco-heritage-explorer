@@ -1,276 +1,235 @@
 🌐 **Language / Idioma:** [English](README.md) • [Español](README.es.md)
 
-# 🏛️ UNESCO Heritage Explorer & Geospatial Route Planner
+# unesco-heritage-explorer: Distributed UNESCO World Heritage Explorer & TSP Route Planner
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12"/>
-  <img src="https://img.shields.io/badge/FastAPI-0.110%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-16--Alpine-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16"/>
-  <img src="https://img.shields.io/badge/Docker%20Compose-v3.8-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose"/>
-  <img src="https://img.shields.io/badge/Kubernetes-Ready-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes Ready"/>
-  <img src="https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet&logoColor=white" alt="Leaflet Maps"/>
-  <img src="https://img.shields.io/badge/UPV%2FEHU-Systems%20Administration-blue?style=for-the-badge" alt="UPV/EHU"/>
-  <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="MIT License"/>
-</p>
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16--Alpine-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker Compose](https://img.shields.io/badge/Docker%20Compose-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-K3s%20%7C%20Minikube-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)](https://kubernetes.io/)
+[![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=for-the-badge&logo=leaflet&logoColor=white)](https://leafletjs.com/)
+[![UPV/EHU](https://img.shields.io/badge/UPV%2FEHU-Systems%20Administration-1e3a8a?style=for-the-badge)](https://www.ehu.eus/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-> **Distributed multicontainer georeferenced web platform and heuristic route optimization engine operating over the global UNESCO World Heritage catalog, orchestrated via Docker Compose and production-ready Kubernetes.**
-
----
-
-## 📌 Executive Summary
-
-**UNESCO Heritage Explorer** is a decoupled, cloud-native distributed application engineered for the interactive visualization, faceted query exploration, and heuristic itinerary planning across all **1,155 tangible sites** inscribed in the official UNESCO World Heritage list (official UNESCO World Heritage Centre data compiled on [Kaggle](https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021) by Ramjas Maurya).
-
-The platform is designed around **Clean Microservices Architecture**, strict **Separation of Concerns (SoC)**, and high-availability operational resilience:
-* **Interactive Cartographic Frontend:** Responsive Single Page Application (SPA) driven by Leaflet.js with dynamic marker clustering, accent-insensitive and bilingual (English/Spanish) fuzzy search capabilities, and on-demand real-time multimedia enrichment fetched directly from the **Wikipedia** and **Wikimedia Commons** official APIs.
-* **Asynchronous Routing Daemon (TSP Worker):** Dedicated background compute microservice that eliminates computational latency from the web thread. It executes spherical great-circle distance computations (**Haversine formula**), selects intermediate cultural landmarks via an attraction-to-detour ratio (*Tourism Score*), and approximates the optimal visiting sequence using the **Traveling Salesperson Problem (TSP)** heuristic.
-* **Orchestration & Physical Persistence:** Full deployment parity across **Docker Compose** and **Kubernetes** clusters (tested on Minikube, K3s, and GKE), incorporating persistent volume claims, automated horizontal elasticity (**HPA**), pod-level ingress traffic filtering (**NetworkPolicy**), and reverse-proxy ingress routing (**Ingress**).
+> **Systems Administration / Container Orchestration Project (UPV/EHU)**  
+> Decoupled three-tier georeferenced web platform and asynchronous Traveling Salesperson Problem (**TSP**) route optimization worker operating over the official **1,155-site UNESCO World Heritage** tangible catalog, orchestrated with full parity across **Docker Compose** and **Kubernetes** (**HPA**, **Ingress**, **NetworkPolicy**, persistent **PV/PVC**).
 
 ---
 
-## 🏗️ System Architecture & Data Flow
+## 📋 Table of Contents
+1. [Overview](#-overview)
+2. [System Architecture](#-system-architecture)
+3. [Project Structure](#-project-structure)
+4. [Engineering & Kubernetes Highlights](#-engineering--kubernetes-highlights)
+5. [Quickstart: Docker Compose](#-quickstart-docker-compose)
+6. [Deployment with Kubernetes (K3s / Minikube)](#-deployment-with-kubernetes-k3s--minikube)
+7. [Published Docker Hub Images](#-published-docker-hub-images)
+8. [Core REST API Specification](#-core-rest-api-specification)
+9. [Academic Context & Authorship](#-academic-context--authorship)
+10. [License](#-license)
 
-```text
-                 +---------------------------------------------+
-                 |                 User Browser                |
-                 +---------------------------------------------+
-                                        │ (HTTP: 8080 / NodePort: 30080)
-                                        ▼
-                 +---------------------------------------------+
-                 │      1. Web Service (FastAPI / Uvicorn)     │
-                 │    - REST Endpoints (/api/sites, /stats...) │
-                 │    - Leaflet.js SPA Frontend & Dashboard    │
-                 │    - Unprivileged System User (UID 1000)    │
-                 +---------------------------------------------+
-                         │                             ▲
-         (Enqueues route │                             │ (Reads calculated
-          status=PENDING)│                             │  GeoJSON route)
-                         ▼                             │
-+---------------------------------------------------------------+
-│           2. Relational Database Server (PostgreSQL 16)       │
-│  - Schemas: heritage_sites, itineraries, site_images          │
-│  - Persistence: Named volume db-data / Local PV-PVC storage   │
-│  - Security: Localhost-bound exposure (127.0.0.1:5432)        │
-+---------------------------------------------------------------+
-                         ▲
-                         │ (Transactional polling: PENDING jobs /
-                         │  TSP calculation and update to COMPLETED)
-                         ▼
-+---------------------------------------------------------------+
-│       3. Additional Service (Geospatial Python Worker)        │
-│  - Haversine great-circle spherical distance metric           │
-│  - Landmark selection heuristic based on UNESCO significance  │
-│  - Heuristic Traveling Salesperson Problem (TSP) solver       │
-│  - Structured GeoJSON payload written back to PostgreSQL      │
-+---------------------------------------------------------------+
+---
+
+## 🔬 Overview
+
+**UNESCO Heritage Explorer** provides interactive cartographic exploration, faceted search, and heuristic multi-stop travel planning across all **1,155 tangible cultural and natural sites** inscribed up to 2021 (compiled from official UNESCO World Heritage Centre open data on [Kaggle](https://www.kaggle.com/datasets/ramjasmaurya/unesco-heritage-sites2021) by Ramjas Maurya):
+
+* **Interactive Cartographic Frontend (`services/web`):** Responsive Single Page Application (SPA) built with **FastAPI** and **Leaflet.js**, featuring dynamic marker clustering, hierarchical continent/country filters, endangered-site filtering (`52` sites), accent-insensitive bilingual search (English/Spanish), and on-demand photo galleries fetched from **Wikipedia** and **Wikimedia Commons** with PostgreSQL caching.
+* **Relational Persistence Tier (`services/db`):** **PostgreSQL 16 (Alpine)** storing site metadata (`heritage_sites`), asynchronous route jobs (`itineraries`), and cached galleries (`site_images`), indexed across `country`, `category`, `region`, `date_inscribed`, and `danger`.
+* **Asynchronous Geospatial Worker (`services/extra-service`):** Background Python daemon that decouples heavy combinatorial computation from HTTP threads. It polls `PENDING` route requests, computes spherical great-circle distances (**Haversine formula**), selects high-value intermediate stops (*Tourism Score*), and approximates an optimal visiting sequence (**TSP heuristic**) as GeoJSON.
+* **Production-Grade Orchestration:** Full deployment parity between **Docker Compose** and **Kubernetes** (`K3s`, `Minikube`, `GKE`), enforcing non-root execution (`UID 1000`), init-container DB readiness synchronization, automated horizontal scaling (**HPA**), **Ingress** routing, and pod-level firewalling (**NetworkPolicy**).
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    U["User Browser<br/>HTTP :8080 / NodePort :30080"] -->|"REST API + Leaflet SPA"| W["1. Web Service<br/>FastAPI / Uvicorn (UID 1000)"]
+    W -->|"Enqueue route (PENDING)<br/>Read GeoJSON / Cached Images"| D[("2. PostgreSQL 16 Alpine<br/>db-data / PV-PVC Storage")]
+    K["3. Geospatial Worker<br/>Python Daemon (UID 1000)"] -->|"Transactional Polling<br/>PENDING -> COMPLETED"| D
+    K -.->|"Haversine + Tourism Score<br/>+ TSP Route Solver"| K
+    W -.->|"On-Demand Media"| M["Wikipedia &<br/>Wikimedia Commons API"]
 ```
 
 ---
 
-## 🛠️ Key Systems Engineering Highlights
-
-### 1. 🔄 Microservices Decoupling & Asynchronous Task Processing
-The architecture avoids HTTP thread blocking during compute-intensive cross-continental route generation. When a user requests an optimized itinerary, the FastAPI web layer validates parameters and enqueues an entry in PostgreSQL flagged as `PENDING`. The **Geospatial Worker** (`services/extra-service`) polls the queue transactionally, resolves candidate filtering and TSP ordering, and marks the task as `COMPLETED` alongside the calculated GeoJSON polyline. The client-side dashboard polls this state asynchronously and renders the sequential waypoints on the Leaflet map.
-
-### 2. 💾 Persistent Storage & Automated Schema Initialization (DDL)
-* **Docker Compose:** Relational data and dynamic routing histories reside within the named volume `db-data`, ensuring state survivability across container teardowns and restarts (`docker compose down`).
-* **Kubernetes:** Implemented via a declarative `PersistentVolume` (2Gi, `Retain` reclaim policy) bound to a `PersistentVolumeClaim` (1Gi, `ReadWriteOnce`), mounted directly onto the PostgreSQL storage directory using the `Recreate` deployment strategy. The PV uses `hostPath.type: DirectoryOrCreate` to ensure seamless provisioning on any host node.
-* **Declarative Dataset Seeding & Projected Volume:** In Kubernetes, to circumvent the strict 256 KiB annotation size limit (`kubectl.kubernetes.io/last-applied-configuration`), the 1,155-record catalog is partitioned into 6 modular ConfigMaps (`db-data-part1` through `db-data-part6`) injected alongside `db-init-scripts` via a single `projected` volume into `/docker-entrypoint-initdb.d/`, guaranteeing unattended data population.
-* **Control-Plane Taint Tolerations:** All three deployment manifests declare explicit tolerations for `node-role.kubernetes.io/control-plane` and `master` (`NoSchedule`), enabling immediate out-of-the-box execution on single-node K3s and Minikube clusters.
-
-### 3. 🛡️ Security by Design & Least Privilege Principle
-* **Non-Root Container Hardening:** Both web and worker containers provision and switch to a dedicated system user `appuser` (UID 1000). This non-privileged execution model is enforced both at the Dockerfile layer and in the Kubernetes `securityContext` (`runAsNonRoot: true`, `runAsUser: 1000`).
-* **Port Isolation:** In Docker Compose, the PostgreSQL host port maps strictly to `127.0.0.1:5432`, preventing unauthorized exposure across public external interfaces in remote evaluation virtual machines.
-* **Kubernetes NetworkPolicy:** A dedicated declarative firewall rule (`k8s/advanced/network-policy.yaml`) blocks all inbound ingress traffic to port 5432 of the database pod unless originated by pods bearing the labels `app: unesco-web` or `app: unesco-worker`.
-* **Zero-Leakage Secret Management:** Operational secrets and database credentials reside exclusively in `.env.example` templates and are deployed via Base64-encoded Kubernetes `Secret` resources, strictly ignored from Git tracking (`.gitignore`).
-
-### 4. 📈 Advanced Orchestration & Self-Healing in Kubernetes
-* **Horizontal Pod Autoscaler (HPA):** Dynamically scales the web frontend deployment between **2 and 5 replicas** based on real-time average CPU utilization ($\ge 75\%$).
-* **Health Probes:** Synchronized `livenessProbe` and `readinessProbe` definitions (HTTP GET on `/health` for the web tier and `pg_isready` for PostgreSQL) ensure Zero-Downtime RollingUpdates and prevent traffic routing during cold initialization.
-* **Ingress Controller:** Production-grade HTTP ingress rule mapping host-based virtual routing for domain `unesco.local`.
-
----
-
-## 📁 Repository Structure
+## 📁 Project Structure
 
 ```text
-.
-├── .env.example                       # Environment variable template with secure defaults
-├── .gitignore                         # Exclusions for secrets, build artifacts, and local docs
+unesco-heritage-explorer/
+│
+├── .env.example                       # Environment variable template with safe defaults
+├── .gitignore                         # Exclusions for secrets, local artifacts, and docs
 ├── docker-compose.yml                 # Multicontainer orchestration with healthchecks & volumes
+├── LICENSE                            # MIT License
 ├── README.md                          # Primary technical documentation (English)
 ├── README.es.md                       # Spanish documentation (Documentación en español)
 │
+├── data/
+│   └── whc-sites(tangibles)-2021.csv  # Raw Kaggle UNESCO World Heritage catalog (1,155 sites)
+│
 ├── services/                          # Decoupled microservices with dedicated Dockerfiles
 │   ├── web/                           # Web Tier (FastAPI + Leaflet SPA Frontend)
-│   │   ├── Dockerfile                 # Slim Python image, unprivileged appuser, HEALTHCHECK
-│   │   ├── requirements.txt           # Production dependencies (FastAPI, Uvicorn, psycopg2)
-│   │   ├── main.py                    # REST API routes, Wikipedia integration, image cache
-│   │   ├── db.py                      # Resilient DAL with connection retry logic
-│   │   └── static/                    # Frontend assets (HTML5, responsive CSS, Leaflet JS)
+│   │   ├── Dockerfile                 # python:3.12-slim, unprivileged appuser, curl HEALTHCHECK
+│   │   ├── requirements.txt           # FastAPI, Uvicorn, psycopg2-binary, Pydantic
+│   │   ├── main.py                    # REST API routes, health probes, Wikipedia enrichment
+│   │   ├── db.py                      # Resilient DAL with configurable retries & timeouts
+│   │   └── static/                    # SPA assets (index.html, css/, js/)
 │   ├── db/                            # Relational Database Tier (PostgreSQL 16)
-│   │   ├── Dockerfile                 # Custom image based on postgres:16-alpine with seed data
-│   │   └── init/                      # DDL schema scripts and 1,155-site UNESCO dataset
+│   │   ├── Dockerfile                 # postgres:16-alpine with preloaded seed scripts
+│   │   └── init/                      # DDL schema, custom boolean/int operators & 1,155 rows
 │   │       ├── 01-create-tables.sql
 │   │       └── 02-populate-data.sql
 │   └── extra-service/                 # 3rd Base Service: Geospatial TSP Route Worker
-│       ├── Dockerfile                 # Dedicated lightweight worker image
-│       ├── requirements.txt           # Database drivers (psycopg2-binary)
-│       └── worker.py                  # Background daemon with Haversine, TSP, graceful shutdown
+│       ├── Dockerfile                 # Lightweight python:3.12-slim worker (appuser UID 1000)
+│       ├── requirements.txt           # psycopg2-binary
+│       └── worker.py                  # Haversine + TSP polling daemon with graceful shutdown
 │
-├── k8s/                               # Declarative Kubernetes Manifests
-│   ├── config/                        # ConfigMaps and Base64-encoded Secrets
-│   │   ├── configmap.yaml             # Centralized environment variables
-│   │   ├── secret.yaml                # Base64-encoded credentials
-│   │   ├── db-init-configmap.yaml     # Initial DDL schema (01-create-tables.sql)
-│   │   └── db-data-configmap.yaml     # 1,155 UNESCO sites partitioned across 6 ConfigMaps
-│   ├── storage/                       # Storage provisioning (PV DirectoryOrCreate and PVC 1Gi)
-│   │   ├── persistent-volume.yaml
-│   │   └── persistent-volume-claim.yaml
-│   ├── deployments/                   # Deployments with control-plane tolerations (web, db, worker)
-│   ├── services/                      # Services (db: ClusterIP, web: NodePort 30080, worker)
-│   └── advanced/                      # Advanced primitives (HPA, Ingress, NetworkPolicy)
-│
-└── data/                              # Raw Kaggle UNESCO CSV and local development SQLite
-    ├── whc-sites(tangibles)-2021.csv
-    └── unesco_dev.db
+└── k8s/                               # Declarative Kubernetes Manifests
+    ├── config/
+    │   ├── configmap.yaml             # Non-sensitive runtime configuration (unesco-config)
+    │   ├── secret.yaml                # Base64-encoded DB credentials (unesco-secret)
+    │   ├── db-init-configmap.yaml     # Initial DDL schema (db-init-scripts)
+    │   └── db-data-configmap.yaml     # 1,155 UNESCO sites partitioned across 6 ConfigMaps
+    ├── storage/
+    │   ├── persistent-volume.yaml     # 2Gi Retain hostPath PV (type: DirectoryOrCreate)
+    │   └── persistent-volume-claim.yaml # 1Gi ReadWriteOnce PVC bound to unesco-db-pv
+    ├── deployments/
+    │   ├── db-deployment.yaml         # Recreate PostgreSQL + projected init volume + tolerations
+    │   ├── web-deployment.yaml        # 2 replicas, wait-for-db initContainer, probes, UID 1000
+    │   └── worker-deployment.yaml     # Background worker, wait-for-db initContainer, UID 1000
+    ├── services/
+    │   ├── db-service.yaml            # Internal ClusterIP :5432
+    │   ├── web-service.yaml           # External NodePort :30080 -> :8080
+    │   └── worker-service.yaml        # Internal ClusterIP :5000
+    └── advanced/
+        ├── hpa.yaml                   # HorizontalPodAutoscaler (2–5 replicas @ 75% CPU)
+        ├── ingress.yaml               # Virtual host HTTP routing (unesco.local)
+        └── network-policy.yaml        # DB ingress restricted to unesco-web & unesco-worker
 ```
 
 ---
 
-## 🚀 Deployment with Docker Compose (Required)
+## 🛠️ Engineering & Kubernetes Highlights
 
-### 1. Clone the repository and navigate into the project
-```bash
-git clone https://github.com/aimarlarriba/unesco-heritage-explorer.git
-cd unesco-heritage-explorer
-```
+### 1. 💾 Persistent Storage & Declarative Seed Partitioning
+* **Docker Compose:** Relational state and computed itineraries persist inside the named volume `db-data`, surviving `docker compose down` teardowns.
+* **Kubernetes Storage:** A declarative `PersistentVolume` (`2Gi`, `Retain`, `hostPath.type: DirectoryOrCreate`) binds to `unesco-db-pvc` (`1Gi`, `ReadWriteOnce`) and mounts under PostgreSQL's `Recreate` deployment strategy.
+* **256 KiB Annotation Bypass via Projected Volume:** Because the full `02-populate-data.sql` seed exceeds Kubernetes' `kubectl apply` annotation limit (`262,144` bytes), the 1,155 rows are partitioned across 6 ConfigMaps (`db-data-part1`..`db-data-part6`) and merged with `db-init-scripts` into `/docker-entrypoint-initdb.d/` using a single `projected` volume.
 
-### 2. Configure environment variables
-Create `.env` using the provided template (preconfigured with robust default credentials):
-```bash
-cp .env.example .env
-```
+### 2. 🔄 Startup Synchronization & Non-Blocking Health Probes
+* **Init-Container DB Readiness:** Both `web-deployment` and `worker-deployment` run a `wait-for-db` `initContainer` (`postgres:16-alpine`) executing `pg_isready` against `db-service:5432` before starting application containers.
+* **Decoupled Probes:** On the web tier, `startupProbe` (`failureThreshold: 12`) and `livenessProbe` query `GET /` to verify Uvicorn responsiveness without risking false-positive restarts on transient DB latency, while `readinessProbe` checks `GET /health` (full PostgreSQL connectivity) before routing Service traffic.
 
-### 3. Spin up all three microservices in detached mode
-```bash
-docker compose up -d
-```
-> *Note:* Docker Compose automatically builds local container layers or pulls cached images, binds the bridge network `app-network`, and provisions the persistent volume `db-data`.
+### 3. 🛡️ Security by Design & Least Privilege
+* **Non-Root Execution:** Web and worker containers run as unprivileged `appuser` (`UID 1000`), enforced both in their Dockerfiles and via Kubernetes `securityContext` (`runAsNonRoot: true`, `runAsUser: 1000`, `fsGroup: 1000`).
+* **Network & Port Isolation:** Compose binds PostgreSQL exclusively to `127.0.0.1:5432`. In Kubernetes, `db-network-policy` blocks all ingress to port `5432` except traffic from pods labeled `app: unesco-web` or `app: unesco-worker`.
+* **Credential Hygiene:** Runtime secrets stay out of Git (`.gitignore` excludes `.env`), distributed via `.env.example` and Base64 `Secret` manifests.
 
-### 4. Verify container health status
-```bash
-docker compose ps
-```
-All containers should display an `Up` status, with `unesco-db` and `unesco-web` reporting `healthy`.
-
-### 5. Access the web application
-Navigate in your browser to:
-```text
-http://localhost:8080
-```
-
-### 6. Graceful shutdown preserving data
-To stop and remove containers while keeping the database volume and computed itineraries intact:
-```bash
-docker compose down
-```
+### 4. 📈 Single-Node Portability & Elasticity
+* **Control-Plane Tolerations:** All deployments include tolerations for `node-role.kubernetes.io/control-plane` and `master` (`NoSchedule`), running out-of-the-box on single-node K3s and Minikube clusters without manual `kubectl taint` commands.
+* **Autoscaling & Ingress:** `web-hpa` scales `web-deployment` between **2 and 5 replicas** when average CPU utilization exceeds `75%`, paired with `unesco-ingress` for `unesco.local`.
 
 ---
 
-## ☸️ Deployment with Kubernetes (K3s, Minikube...)
+## 🚀 Quickstart: Docker Compose
 
-The deployment is architected 100% declaratively and optimized for lightweight evaluation environments using **K3s** (CNCF-certified, < 512 MiB RAM footprint), guaranteeing complete portability with Minikube and managed cloud clusters (GKE).
+1. **Clone the repository and configure environment variables:**
+   ```bash
+   git clone https://github.com/aimarlarriba/unesco-heritage-explorer.git
+   cd unesco-heritage-explorer
+   cp .env.example .env
+   ```
 
-### 1. Prepare the cluster (Reference environment: K3s)
-If evaluating on a virtual machine or test node running K3s:
-```bash
-# 1. Verify the K3s systemd service is active
-sudo systemctl status k3s
+2. **Launch all three microservices in detached mode:**
+   ```bash
+   docker compose up -d
+   ```
 
-# 2. Confirm the node is operational and in Ready state
-kubectl get nodes
-```
-*(Alternative for Minikube: `minikube start`)*
+3. **Verify container health and open the web interface:**
+   ```bash
+   docker compose ps
+   # Access in browser: http://localhost:8080
+   ```
 
-### 2. Apply manifests in hierarchical order
-Thanks to declarative `control-plane` taint tolerations, `DirectoryOrCreate` volume provisioning, and projected ConfigMap data modularity, deployment is entirely unattended:
-```bash
-# 1. Environment configuration, variables, and base64 secrets
-kubectl apply -f k8s/config/
+4. **Stop containers while preserving database persistence:**
+   ```bash
+   docker compose down
+   ```
 
-# 2. Storage provisioning (PV DirectoryOrCreate and PVC 1Gi)
-kubectl apply -f k8s/storage/
+---
 
-# 3. Internal ClusterIP and external NodePort services
-kubectl apply -f k8s/services/
+## ☸️ Deployment with Kubernetes (K3s / Minikube)
 
-# 4. Microservice application deployments with tolerations and health probes
-kubectl apply -f k8s/deployments/
+The deployment is 100% declarative and verified on **K3s** (`< 512 MiB` RAM footprint), while remaining portable to **Minikube** and **GKE**.
 
-# 5. Advanced primitives (HPA, Ingress, NetworkPolicy)
-kubectl apply -f k8s/advanced/
-```
+1. **Check cluster node readiness (K3s):**
+   ```bash
+   sudo systemctl status k3s
+   kubectl get nodes
+   ```
+   *(If using Minikube: `minikube start`)*
 
-### 3. Inspect Pods, Services, and Autoscaler status
-```bash
-kubectl get pods -o wide
-kubectl get services
-kubectl get hpa
-```
+2. **Apply all manifests in dependency order:**
+   ```bash
+   kubectl apply -f k8s/config/
+   kubectl apply -f k8s/storage/
+   kubectl apply -f k8s/services/
+   kubectl apply -f k8s/deployments/
+   kubectl apply -f k8s/advanced/
+   ```
 
-### 4. Access the web frontend
-* **Direct native K3s access via NodePort (30080):**
-  ```text
-  http://localhost:30080  (or http://<K3s-Node-IP>:30080)
-  ```
-* **Ingress virtual host access (`unesco.local`):**
-  Add `127.0.0.1 unesco.local` to `/etc/hosts` and open:
-  ```text
-  http://unesco.local
-  ```
-* **If evaluating on Minikube:**
-  ```bash
-  minikube service web-service
-  ```
+3. **Monitor pods, services, and autoscaler:**
+   ```bash
+   kubectl get pods -o wide
+   kubectl get services
+   kubectl get hpa
+   ```
 
-### 5. Clean teardown of resources
-```bash
-kubectl delete -f k8s/advanced/ --ignore-not-found
-kubectl delete -f k8s/services/ --ignore-not-found
-kubectl delete -f k8s/deployments/ --ignore-not-found
-kubectl delete -f k8s/config/ --ignore-not-found
-kubectl delete -f k8s/storage/ --ignore-not-found
-```
+4. **Access the web application:**
+   * **K3s NodePort (`30080`):** `http://localhost:30080` (or `http://<Node-IP>:30080`)
+   * **Ingress (`unesco.local`):** map `127.0.0.1 unesco.local` in `/etc/hosts` and open `http://unesco.local`
+   * **Minikube:** `minikube service web-service`
+
+5. **Clean teardown:**
+   ```bash
+   kubectl delete -f k8s/advanced/ --ignore-not-found
+   kubectl delete -f k8s/deployments/ --ignore-not-found
+   kubectl delete -f k8s/services/ --ignore-not-found
+   kubectl delete -f k8s/storage/ --ignore-not-found
+   kubectl delete -f k8s/config/ --ignore-not-found
+   ```
 
 ---
 
 ## 🐳 Published Docker Hub Images
 
-Precompiled public container images for all three services are hosted on Docker Hub:
-
 | Service | Docker Hub Repository | Architectural Role |
 | :--- | :--- | :--- |
-| **Web Service** | [`aimarlarriba/web-service`](https://hub.docker.com/r/aimarlarriba/web-service) | FastAPI backend, REST API, Leaflet.js interactive frontend |
-| **Worker Service** | [`aimarlarriba/extra-service`](https://hub.docker.com/r/aimarlarriba/extra-service) | Background geospatial Haversine compute and TSP solver |
-| **Database Service** | [`aimarlarriba/db-service`](https://hub.docker.com/r/aimarlarriba/db-service) | PostgreSQL 16 Alpine with DDL schema and 1,155 preloaded sites |
+| **Web Service** | [`aimarlarriba/web-service`](https://hub.docker.com/r/aimarlarriba/web-service) | FastAPI REST backend & Leaflet.js interactive frontend (`UID 1000`) |
+| **Worker Service** | [`aimarlarriba/extra-service`](https://hub.docker.com/r/aimarlarriba/extra-service) | Asynchronous Haversine distance & TSP route solver (`UID 1000`) |
+| **Database Service** | [`aimarlarriba/db-service`](https://hub.docker.com/r/aimarlarriba/db-service) | PostgreSQL 16 Alpine with DDL schema and 1,155 preloaded UNESCO sites |
 
 ---
 
 ## 🌐 Core REST API Specification
 
-Interactive Swagger UI documentation is available at `http://localhost:8080/docs`:
+Interactive Swagger documentation is exposed at `http://localhost:8080/docs`:
 
-* `GET /health`: Comprehensive health check and database connectivity verification (consumed by Docker `HEALTHCHECK` and Kubernetes probes).
-* `GET /api/sites`: Query the UNESCO catalog with multifaceted filtering by continent, category, country, inscription year, and diacritic-insensitive fuzzy search.
-* `GET /api/sites/{id}`: Detailed cultural and geographical metadata for a specific heritage site.
-* `GET /api/sites/{id}/images`: High-resolution photo gallery retrieved on-demand from Wikipedia/Wikimedia Commons with relational database caching.
-* `GET /api/stats`: Aggregated global analytical statistics (total sites, endangered status, continental distributions).
-* `POST /api/itineraries`: Enqueue an optimized cultural travel route between two sites for background processing.
-* `GET /api/itineraries`: List computed itinerary history and execution states (`PENDING`, `PROCESSING`, `COMPLETED`).
-* `GET /api/itineraries/{id}`: Retrieve completed route waypoints, intermediate stops, and GeoJSON trajectory metrics.
-* `PUT /api/itineraries/{id}`: Modify route parameters and re-enqueue for automated background re-calculation.
-* `DELETE /api/itineraries/{id}`: Permanently remove an itinerary record from PostgreSQL.
+| Method & Endpoint | Description |
+| :--- | :--- |
+| `GET /live` | FastAPI process liveness check (zero external dependencies) |
+| `GET /health` | Full system & PostgreSQL connectivity health check (`readinessProbe` / `HEALTHCHECK`) |
+| `GET /api/sites` | Query UNESCO catalog by continent, category, country, year, endangered status, or fuzzy search |
+| `GET /api/sites/{id}` | Detailed cultural, temporal, and geographic metadata for a specific site |
+| `GET /api/sites/{id}/images` | On-demand Wikipedia & Wikimedia Commons gallery with PostgreSQL caching |
+| `GET /api/stats` | Global dataset statistics (total sites, endangered count, continental breakdown) |
+| `POST /api/itineraries` | Enqueue an optimized route request (`PENDING`) for background worker computation |
+| `GET /api/itineraries` | List itinerary jobs and states (`PENDING`, `PROCESSING`, `COMPLETED`) |
+| `GET /api/itineraries/{id}` | Retrieve computed stops, distance metrics, and GeoJSON polyline |
+| `PUT /api/itineraries/{id}` | Update route parameters and re-enqueue for background recalculation |
+| `DELETE /api/itineraries/{id}` | Permanently remove an itinerary record from PostgreSQL |
 
 ---
 
@@ -284,4 +243,4 @@ Designed, implemented, and maintained by **[Aimar Larriba](https://github.com/ai
 
 ## ⚖️ License
 
-Distributed under the **MIT** License. See [LICENSE](LICENSE) for more details.
+Distributed under the **MIT** License. See [LICENSE](LICENSE) for full details.
