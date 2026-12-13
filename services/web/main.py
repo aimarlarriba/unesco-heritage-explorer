@@ -35,8 +35,8 @@ SPANISH_COUNTRY_SYNONYMS = {
     "china": "China",
     "rusia": "Russian",
     "grecia": "Greece",
-    "turquia": "Türkiye",
-    "turquía": "Türkiye",
+    "turquia": "Turkey",
+    "turquía": "Turkey",
     "marruecos": "Morocco",
     "egipto": "Egypt",
     "mexico": "Mexico",
@@ -571,4 +571,3 @@ def delete_itinerary(itinerary_id: int):
         raise HTTPException(status_code=404, detail="Itinerario no encontrado")
     db.execute_statement("DELETE FROM itineraries WHERE id = %s", (itinerary_id,))
     return {"message": "Itinerario eliminado correctamente", "id": itinerary_id}
-

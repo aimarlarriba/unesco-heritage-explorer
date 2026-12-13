@@ -10,6 +10,10 @@ data:
     -- ==============================================================================
     -- Script DDL de inicialización de tablas: unesco_db
     -- ==============================================================================
+    CREATE EXTENSION IF NOT EXISTS unaccent;
+    CREATE OR REPLACE FUNCTION norm(t text) RETURNS text AS
+    $$ SELECT lower(public.unaccent(t)) $$ LANGUAGE sql STABLE;
+
     CREATE TABLE IF NOT EXISTS heritage_sites (
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
@@ -73,4 +77,3 @@ data:
         gallery_json JSONB,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
-

@@ -5,10 +5,9 @@ metadata:
   labels:
     app.kubernetes.io/name: unesco-heritage-explorer
     app.kubernetes.io/component: ingress
-  annotations:
-    kubernetes.io/ingress.class: nginx
-    nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
+  # K3s: traefik. Minikube con su addon: nginx
+  ingressClassName: traefik
   rules:
     - host: unesco.local
       http:
@@ -20,4 +19,3 @@ spec:
                 name: web-service
                 port:
                   number: 8080
-

@@ -5,6 +5,10 @@
 -- ==============================================================================
 
 -- 1. Tabla principal de sitios del Patrimonio de la Humanidad (UNESCO)
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE OR REPLACE FUNCTION norm(t text) RETURNS text AS
+$$ SELECT lower(public.unaccent(t)) $$ LANGUAGE sql STABLE;
+
 CREATE TABLE IF NOT EXISTS heritage_sites (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,

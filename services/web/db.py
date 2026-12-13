@@ -64,8 +64,8 @@ def get_sqlite_conn():
 
 
 def adapt_query_for_postgres(query: str):
-    """Adapta sintaxis personalizada a PostgreSQL estándar."""
-    return query.replace("NORM(", "LOWER(")
+    """NORM() existe en PostgreSQL (ver 01-create-tables.sql): no hace falta adaptar."""
+    return query
 
 
 def adapt_query_for_sqlite(query: str):

@@ -2,9 +2,9 @@
 # Docker Compose - Entrega Administración de Sistemas (UPV/EHU)
 # Aplicación: Sitios Patrimonio de la Humanidad (UNESCO)
 # Servicios:
-#   1. web: Servidor Web / API (en preparación)
+#   1. web: Servidor Web / API
 #   2. db: Servidor PostgreSQL con volumen persistente y script DDL
-#   3. extra-service: Módulo de análisis (en preparación)
+#   3. extra-service: Módulo de análisis
 # ==============================================================================
 
 services:
