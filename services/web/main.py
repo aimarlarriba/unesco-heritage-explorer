@@ -216,7 +216,7 @@ def list_sites(
 
     if danger is not None:
         query += " AND danger = %s"
-        params.append(1 if danger else 0)
+        params.append(bool(danger))
 
     if year_min is not None:
         query += " AND date_inscribed >= %s"

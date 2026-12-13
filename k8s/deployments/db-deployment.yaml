@@ -17,9 +17,16 @@ spec:
       labels:
         app: unesco-db
     spec:
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+        - key: "node-role.kubernetes.io/master"
+          operator: "Exists"
+          effect: "NoSchedule"
       containers:
         - name: postgres
-          image: aimarlarriba/db-service:latest
+          image: postgres:16-alpine
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5432
@@ -52,6 +59,8 @@ spec:
             - name: db-persistent-storage
               mountPath: /var/lib/postgresql/data
               subPath: pgdata
+            - name: db-init-script-volume
+              mountPath: /docker-entrypoint-initdb.d
           startupProbe:
             exec:
               command:
@@ -83,4 +92,21 @@ spec:
         - name: db-persistent-storage
           persistentVolumeClaim:
             claimName: unesco-db-pvc
+        - name: db-init-script-volume
+          projected:
+            sources:
+              - configMap:
+                  name: db-init-scripts
+              - configMap:
+                  name: db-data-part1
+              - configMap:
+                  name: db-data-part2
+              - configMap:
+                  name: db-data-part3
+              - configMap:
+                  name: db-data-part4
+              - configMap:
+                  name: db-data-part5
+              - configMap:
+                  name: db-data-part6
 

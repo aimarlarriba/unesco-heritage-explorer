@@ -74,8 +74,9 @@ The architecture avoids HTTP thread blocking during compute-intensive cross-cont
 
 ### 2. 💾 Persistent Storage & Automated Schema Initialization (DDL)
 * **Docker Compose:** Relational data and dynamic routing histories reside within the named volume `db-data`, ensuring state survivability across container teardowns and restarts (`docker compose down`).
-* **Kubernetes:** Implemented via a declarative `PersistentVolume` (2Gi, `Retain` reclaim policy) bound to a `PersistentVolumeClaim` (1Gi, `ReadWriteOnce`), mounted directly onto the PostgreSQL storage directory using the `Recreate` deployment strategy to eliminate concurrent volume mount conflicts.
-* **Self-Contained Seed Lifecycle:** The database image packages schema definitions `01-create-tables.sql` and the 1,155-record catalog `02-populate-data.sql` inside `/docker-entrypoint-initdb.d/`, indexing query-critical columns (`country`, `category`, `region`, `danger`) for sub-millisecond filtering performance.
+* **Kubernetes:** Implemented via a declarative `PersistentVolume` (2Gi, `Retain` reclaim policy) bound to a `PersistentVolumeClaim` (1Gi, `ReadWriteOnce`), mounted directly onto the PostgreSQL storage directory using the `Recreate` deployment strategy. The PV uses `hostPath.type: DirectoryOrCreate` to ensure seamless provisioning on any host node.
+* **Declarative Dataset Seeding & Projected Volume:** In Kubernetes, to circumvent the strict 256 KiB annotation size limit (`kubectl.kubernetes.io/last-applied-configuration`), the 1,155-record catalog is partitioned into 6 modular ConfigMaps (`db-data-part1` through `db-data-part6`) injected alongside `db-init-scripts` via a single `projected` volume into `/docker-entrypoint-initdb.d/`, guaranteeing unattended data population.
+* **Control-Plane Taint Tolerations:** All three deployment manifests declare explicit tolerations for `node-role.kubernetes.io/control-plane` and `master` (`NoSchedule`), enabling immediate out-of-the-box execution on single-node K3s and Minikube clusters.
 
 ### 3. 🛡️ Security by Design & Least Privilege Principle
 * **Non-Root Container Hardening:** Both web and worker containers provision and switch to a dedicated system user `appuser` (UID 1000). This non-privileged execution model is enforced both at the Dockerfile layer and in the Kubernetes `securityContext` (`runAsNonRoot: true`, `runAsUser: 1000`).
@@ -119,8 +120,14 @@ The architecture avoids HTTP thread blocking during compute-intensive cross-cont
 │
 ├── k8s/                               # Declarative Kubernetes Manifests
 │   ├── config/                        # ConfigMaps and Base64-encoded Secrets
-│   ├── storage/                       # PersistentVolume (2Gi) and PersistentVolumeClaim (1Gi)
-│   ├── deployments/                   # Deployments (web: 2 replicas, db: Recreate, worker)
+│   │   ├── configmap.yaml             # Centralized environment variables
+│   │   ├── secret.yaml                # Base64-encoded credentials
+│   │   ├── db-init-configmap.yaml     # Initial DDL schema (01-create-tables.sql)
+│   │   └── db-data-configmap.yaml     # 1,155 UNESCO sites partitioned across 6 ConfigMaps
+│   ├── storage/                       # Storage provisioning (PV DirectoryOrCreate and PVC 1Gi)
+│   │   ├── persistent-volume.yaml
+│   │   └── persistent-volume-claim.yaml
+│   ├── deployments/                   # Deployments with control-plane tolerations (web, db, worker)
 │   ├── services/                      # Services (db: ClusterIP, web: NodePort 30080, worker)
 │   └── advanced/                      # Advanced primitives (HPA, Ingress, NetworkPolicy)
 │
@@ -171,27 +178,34 @@ docker compose down
 
 ---
 
-## ☸️ Deployment with Kubernetes (Minikube / K3s / GKE)
+## ☸️ Deployment with Kubernetes (K3s, Minikube...)
 
-The manifest structure is organized to be applied deterministically according to infrastructure dependency order.
+The deployment is architected 100% declaratively and optimized for lightweight evaluation environments using **K3s** (CNCF-certified, < 512 MiB RAM footprint), guaranteeing complete portability with Minikube and managed cloud clusters (GKE).
 
-### 1. Start your local cluster (e.g., Minikube)
+### 1. Prepare the cluster (Reference environment: K3s)
+If evaluating on a virtual machine or test node running K3s:
 ```bash
-minikube start
+# 1. Verify the K3s systemd service is active
+sudo systemctl status k3s
+
+# 2. Confirm the node is operational and in Ready state
+kubectl get nodes
 ```
+*(Alternative for Minikube: `minikube start`)*
 
 ### 2. Apply manifests in hierarchical order
+Thanks to declarative `control-plane` taint tolerations, `DirectoryOrCreate` volume provisioning, and projected ConfigMap data modularity, deployment is entirely unattended:
 ```bash
 # 1. Environment configuration, variables, and base64 secrets
 kubectl apply -f k8s/config/
 
-# 2. Storage provisioning (PV and PVC)
+# 2. Storage provisioning (PV DirectoryOrCreate and PVC 1Gi)
 kubectl apply -f k8s/storage/
 
 # 3. Internal ClusterIP and external NodePort services
 kubectl apply -f k8s/services/
 
-# 4. Microservice application deployments
+# 4. Microservice application deployments with tolerations and health probes
 kubectl apply -f k8s/deployments/
 
 # 5. Advanced primitives (HPA, Ingress, NetworkPolicy)
@@ -206,11 +220,16 @@ kubectl get hpa
 ```
 
 ### 4. Access the web frontend
-* **Direct NodePort access:**
+* **Direct native K3s access via NodePort (30080):**
   ```text
-  http://localhost:30080  (or <K8s-Node-IP>:30080)
+  http://localhost:30080  (or http://<K3s-Node-IP>:30080)
   ```
-* **In Minikube:**
+* **Ingress virtual host access (`unesco.local`):**
+  Add `127.0.0.1 unesco.local` to `/etc/hosts` and open:
+  ```text
+  http://unesco.local
+  ```
+* **If evaluating on Minikube:**
   ```bash
   minikube service web-service
   ```
@@ -218,10 +237,10 @@ kubectl get hpa
 ### 5. Clean teardown of resources
 ```bash
 kubectl delete -f k8s/advanced/ --ignore-not-found
-kubectl delete -f k8s/deployments/ --ignore-not-found
 kubectl delete -f k8s/services/ --ignore-not-found
-kubectl delete -f k8s/storage/ --ignore-not-found
+kubectl delete -f k8s/deployments/ --ignore-not-found
 kubectl delete -f k8s/config/ --ignore-not-found
+kubectl delete -f k8s/storage/ --ignore-not-found
 ```
 
 ---

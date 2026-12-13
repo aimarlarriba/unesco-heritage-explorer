@@ -17,13 +17,20 @@ spec:
       labels:
         app: unesco-worker
     spec:
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+        - key: "node-role.kubernetes.io/master"
+          operator: "Exists"
+          effect: "NoSchedule"
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         fsGroup: 1000
       initContainers:
         - name: wait-for-db
-          image: aimarlarriba/db-service:latest
+          image: postgres:16-alpine
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh

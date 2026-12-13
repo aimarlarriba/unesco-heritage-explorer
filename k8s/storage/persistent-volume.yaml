@@ -15,4 +15,5 @@ spec:
   storageClassName: standard
   hostPath:
     path: "/data/unesco-db"
+    type: DirectoryOrCreate
 
