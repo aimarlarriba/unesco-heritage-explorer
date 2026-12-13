@@ -8,10 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Función de limpieza de etiquetas HTML para títulos de sitios
     function cleanHtml(str) {
         if (!str) return '';
-        const temp = document.createElement('div');
-        temp.innerHTML = str;
-        const decoded = temp.textContent || temp.innerText || '';
+        // DOMParser no ejecuta scripts ni manejadores como onerror
+        const decoded = new DOMParser().parseFromString(str, 'text/html').body.textContent || '';
         return decoded.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    // Escapar texto antes de insertarlo como HTML (evita XSS)
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g,
+            c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     // Estado global de la aplicación
@@ -69,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const siteId = parseInt(thumbBox.getAttribute('data-site-id'));
                 const imgEl = thumbBox.querySelector('.site-card-thumb-img');
                 const fallbackEl = thumbBox.querySelector('.site-card-thumb-fallback');
-                
+
                 const imgs = await fetchSiteImages(siteId);
                 if (imgs && imgs.lead) {
                     imgEl.src = imgs.lead;
@@ -167,17 +172,65 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const SPANISH_COUNTRIES_JS = {
-        "espana": "spain", "españa": "spain", "japon": "japan", "japón": "japan",
-        "francia": "france", "italia": "italy", "alemania": "germany", "egipto": "egypt",
-        "grecia": "greece", "estados unidos": "united states", "eeuu": "united states",
-        "usa": "united states", "reino unido": "united kingdom", "inglaterra": "united kingdom",
-        "mexico": "mexico", "méxico": "mexico", "peru": "peru", "perú": "peru",
-        "brasil": "brazil", "china": "china", "rusia": "russian", "turquia": "turkey",
-        "marruecos": "morocco", "paises bajos": "netherlands", "países bajos": "netherlands",
-        "holanda": "netherlands", "suiza": "switzerland", "portugal": "portugal",
-        "canada": "canada", "canadá": "canada", "australia": "australia", "argentina": "argentina"
+        "espana": "spain",
+        "francia": "france",
+        "italia": "italy",
+        "alemania": "germany",
+        "reino unido": "united kingdom",
+        "inglaterra": "united kingdom",
+        "gran bretana": "united kingdom",
+        "estados unidos": "united states",
+        "eeuu": "united states",
+        "usa": "united states",
+        "japon": "japan",
+        "china": "china",
+        "rusia": "russian",
+        "grecia": "greece",
+        "turquia": "turkey",
+        "marruecos": "morocco",
+        "egipto": "egypt",
+        "mexico": "mexico",
+        "peru": "peru",
+        "brasil": "brazil",
+        "india": "india",
+        "paises bajos": "netherlands",
+        "holanda": "netherlands",
+        "suiza": "switzerland",
+        "austria": "austria",
+        "belgica": "belgium",
+        "suecia": "sweden",
+        "noruega": "norway",
+        "polonia": "poland",
+        "portugal": "portugal",
+        "canada": "canada",
+        "australia": "australia",
+        "argentina": "argentina",
+        "colombia": "colombia",
+        "chile": "chile",
+        "cuba": "cuba",
+        "ecuador": "ecuador",
+        "guatemala": "guatemala",
+        "bolivia": "bolivia",
+        "croacia": "croatia",
+        "jordania": "jordan",
+        "iran": "iran",
+        "irak": "iraq",
+        "siria": "syria",
+        "tunez": "tunisia",
+        "argelia": "algeria",
+        "tailandia": "thailand"
     };
-    
+
+    // Coincide por nombre, país en inglés o país en español (desde 3 letras)
+    function matchesSite(site, q) {
+        const name = normText(site.name);
+        const country = normText(site.country);
+        if (name.includes(q) || country.includes(q)) return true;
+        return q.length >= 3 && Object.entries(SPANISH_COUNTRIES_JS)
+            .some(([es, en]) => es.startsWith(q) && country.includes(en));
+    }
+
+
     // Controles de Año (Doble deslizador e inputs por teclado)
     const yearMinInput = document.getElementById('year-min-input');
     const yearMaxInput = document.getElementById('year-max-input');
@@ -506,7 +559,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="site-card-content">
                     <div class="site-card-header">
-                        <span class="site-card-title">${cleanHtml(s.name)}</span>
+                        <span class="site-card-title">${escapeHtml(cleanHtml(s.name))}</span>
                         <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
                             <span class="badge ${catType}">${s.category}</span>
                             ${s.danger ? '<span class="badge danger">⚠️ Peligro</span>' : ''}
@@ -632,7 +685,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setGalleryImage(currentGalleryIndex + 1);
     });
 
-    window.openDetail = async function(siteId) {
+    window.openDetail = async function (siteId) {
         try {
             const res = await fetch(`/api/sites/${siteId}`);
             if (!res.ok) return;
@@ -670,8 +723,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Cargar galería de imágenes oficiales (hasta 6 fotos)
             const imgs = await fetchSiteImages(siteId);
-            currentGallery = (imgs && imgs.gallery && imgs.gallery.length) 
-                ? imgs.gallery 
+            currentGallery = (imgs && imgs.gallery && imgs.gallery.length)
+                ? imgs.gallery
                 : (imgs && imgs.lead ? [imgs.lead] : []);
 
             if (currentGallery.length > 0) {
@@ -683,7 +736,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentGallery.forEach((url, i) => {
                         const thumbItem = document.createElement('div');
                         thumbItem.className = `gallery-thumb-item ${i === 0 ? 'active' : ''}`;
-                        thumbItem.innerHTML = `<img src="${url}" alt="Foto ${i+1}">`;
+                        thumbItem.innerHTML = `<img src="${url}" alt="Foto ${i + 1}">`;
                         thumbItem.addEventListener('click', () => setGalleryImage(i));
                         galleryThumbnailsStrip.appendChild(thumbItem);
                     });
@@ -728,13 +781,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const enCountry = SPANISH_COUNTRIES_JS[q] || null;
 
-        const matches = (state.sites || []).filter(s => {
-            const n = normText(s.name);
-            const c = normText(s.country);
-            return n.includes(q) || c.includes(q) || (enCountry && c.includes(enCountry));
-        }).slice(0, 6);
+        const matches = (state.sites || []).filter(s => matchesSite(s, q)).slice(0, 6);
 
         if (matches.length === 0) {
             searchAutocompleteList.innerHTML = '<div style="padding:10px 14px; font-size:0.8rem; color:#94a3b8;">No se encontraron patrimonios</div>';
@@ -753,7 +801,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             item.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="autocomplete-item-name">${cleanHtml(s.name)}</span>
+                    <span class="autocomplete-item-name">${escapeHtml(cleanHtml(s.name))}</span>
                     <span class="badge ${catClass}" style="font-size:0.62rem; padding:1px 5px;">${s.category}</span>
                 </div>
                 <span class="autocomplete-item-meta">📍 ${s.country} • ${s.region} (${s.date_inscribed})</span>
@@ -972,10 +1020,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const R = 6371;
         const dLat = (lat2 - lat1) * Math.PI / 180;
         const dLon = (lon2 - lon1) * Math.PI / 180;
-        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                  Math.sin(dLon/2) * Math.sin(dLon/2);
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     function checkRouteFeasibility() {
@@ -1038,13 +1086,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             clearBtn.classList.remove('hidden');
             const term = normText(q);
-            const enCountry = SPANISH_COUNTRIES_JS[term] || null;
 
-            const matches = (state.sites || []).filter(s => {
-                const name = normText(s.name);
-                const country = normText(s.country);
-                return name.includes(term) || country.includes(term) || (enCountry && country.includes(enCountry));
-            }).slice(0, 7);
+            const matches = (state.sites || []).filter(s => matchesSite(s, term)).slice(0, 7);
 
             if (matches.length === 0) {
                 dropdown.innerHTML = '<div style="padding:10px 14px; font-size:0.8rem; color:#94a3b8;">No se encontraron patrimonios</div>';
@@ -1057,7 +1100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const item = document.createElement('div');
                 item.className = 'autocomplete-item';
                 item.innerHTML = `
-                    <span class="autocomplete-item-name">${cleanHtml(s.name)}</span>
+                    <span class="autocomplete-item-name">${escapeHtml(cleanHtml(s.name))}</span>
                     <span class="autocomplete-item-meta">📍 ${s.country} • ${s.region} (${s.date_inscribed})</span>
                 `;
                 item.addEventListener('click', () => {
@@ -1273,29 +1316,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 const card = document.createElement('div');
                 const isActive = state.activeItineraryId === item.id;
                 card.className = `itinerary-card${isActive ? ' active-route' : ''}`;
-                
-                const statusBadge = item.status === 'COMPLETED' 
+
+                const statusBadge = item.status === 'COMPLETED'
                     ? '<span class="badge natural">Completado</span>'
-                    : (item.status === 'PROCESSING' 
-                        ? '<span class="badge cultural">En proceso</span>' 
+                    : (item.status === 'PROCESSING'
+                        ? '<span class="badge cultural">En proceso</span>'
                         : '<span class="badge danger">Pendiente</span>');
 
-                const distDisplay = item.total_distance_km 
+                const distDisplay = item.total_distance_km
                     ? `${Math.round(item.total_distance_km).toLocaleString()} km (${item.stops_count} paradas)`
                     : 'Calculando distancia...';
 
                 const isLongRoute = item.total_distance_km && item.total_distance_km > 3500;
-                const warningTag = isLongRoute 
+                const warningTag = isLongRoute
                     ? '<span title="Trayecto de gran distancia / transcontinental" style="color:#d97706; font-size:0.75rem; font-weight:600; margin-left:6px;">⚠️ Gran distancia</span>'
                     : '';
 
                 card.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span class="itinerary-card-title">${cleanHtml(item.title)}</span>
+                        <span class="itinerary-card-title">${escapeHtml(cleanHtml(item.title))}</span>
                         ${statusBadge}
                     </div>
                     <div class="itinerary-card-meta">
-                        ${cleanHtml(item.origin_name)} ➔ ${cleanHtml(item.destination_name)}
+                        ${escapeHtml(cleanHtml(item.origin_name))} ➔ ${escapeHtml(cleanHtml(item.destination_name))}
                     </div>
                     <div style="font-size:0.76rem; color:#64748b; display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #e2e8f0;">
                         <span>${distDisplay} ${warningTag}</span>
@@ -1317,7 +1360,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.toggleRoute = async function(itineraryId) {
+    window.toggleRoute = async function (itineraryId) {
         // Si la ruta ya está activa en el mapa, deseleccionarla y quitar el trazado
         if (state.activeItineraryId === itineraryId) {
             if (state.itineraryRouteLayer) {
@@ -1350,7 +1393,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             state.itineraryRouteLayer = L.featureGroup([polyline]);
-            
+
             data.route_data.stops.forEach((s, idx) => {
                 const stopMarker = L.circleMarker([s.latitude, s.longitude], {
                     radius: 7,
@@ -1358,7 +1401,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     color: '#fff',
                     weight: 2,
                     fillOpacity: 1
-                }).bindPopup(`<b>Parada ${idx + 1}:</b> ${cleanHtml(s.name)} (${s.country})`);
+                }).bindPopup(`<b>Parada ${idx + 1}:</b> ${escapeHtml(cleanHtml(s.name))} (${s.country})`);
                 state.itineraryRouteLayer.addLayer(stopMarker);
             });
 
@@ -1379,7 +1422,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.viewRoute = window.toggleRoute;
 
-    window.deleteItinerary = async function(itineraryId) {
+    window.deleteItinerary = async function (itineraryId) {
         if (!confirm('¿Deseas eliminar este itinerario permanentemente?')) return;
         try {
             const res = await fetch(`/api/itineraries/${itineraryId}`, { method: 'DELETE' });
@@ -1401,7 +1444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    window.editItinerary = async function(itineraryId) {
+    window.editItinerary = async function (itineraryId) {
         try {
             const res = await fetch(`/api/itineraries/${itineraryId}`);
             const data = await res.json();
@@ -1409,17 +1452,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             document.getElementById('edit-itinerary-id').value = data.id;
             document.getElementById('edit-itinerary-title').value = data.title;
-            
+
             const origSite = (state.sites || []).find(s => s.id === data.origin_site_id);
             const destSite = (state.sites || []).find(s => s.id === data.destination_site_id);
-            
-            document.getElementById('edit-origin-input').value = origSite 
-                ? `${cleanHtml(origSite.name)} (${origSite.country})` 
+
+            document.getElementById('edit-origin-input').value = origSite
+                ? `${cleanHtml(origSite.name)} (${origSite.country})`
                 : (data.origin_name || '');
             document.getElementById('edit-origin-id').value = data.origin_site_id;
-            
-            document.getElementById('edit-dest-input').value = destSite 
-                ? `${cleanHtml(destSite.name)} (${destSite.country})` 
+
+            document.getElementById('edit-dest-input').value = destSite
+                ? `${cleanHtml(destSite.name)} (${destSite.country})`
                 : (data.destination_name || '');
             document.getElementById('edit-dest-id').value = data.destination_site_id;
 

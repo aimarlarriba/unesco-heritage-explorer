@@ -105,14 +105,14 @@ async def no_cache_static_middleware(request: Request, call_next):
 
 # Modelos Pydantic
 class ItineraryRequest(BaseModel):
-    title: Optional[str] = Field(default="Ruta personalizada", description="Nombre o título de la ruta")
+    title: Optional[str] = Field(default="Ruta personalizada", max_length=255, description="Nombre o título de la ruta")
     origin_site_id: int = Field(..., description="ID del sitio de origen")
     destination_site_id: int = Field(..., description="ID del sitio de destino")
     max_stops: int = Field(default=4, ge=1, le=10, description="Número máximo de paradas intermedias")
 
 
 class ItineraryUpdateRequest(BaseModel):
-    title: Optional[str] = Field(None, description="Nuevo nombre o título de la ruta")
+    title: Optional[str] = Field(None, max_length=255, description="Nuevo nombre o título de la ruta")
     origin_site_id: Optional[int] = Field(None, description="Nuevo ID del sitio de origen")
     destination_site_id: Optional[int] = Field(None, description="Nuevo ID del sitio de destino")
     max_stops: Optional[int] = Field(None, ge=1, le=10, description="Nuevo número de paradas")
@@ -190,7 +190,7 @@ def list_sites(
         # Comprobar si coincide con algún país en español
         matched_en_country = None
         for es_name, en_name in SPANISH_COUNTRY_SYNONYMS.items():
-            if norm_q == es_name or norm_q in es_name:
+            if norm_q == es_name or (len(norm_q) >= 3 and es_name.startswith(norm_q)):
                 matched_en_country = en_name
                 break
         
