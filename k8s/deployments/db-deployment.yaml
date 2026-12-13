@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: postgres
-          image: postgres:16-alpine
+          image: aimarlarriba/db-service:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5432
@@ -52,8 +52,15 @@ spec:
             - name: db-persistent-storage
               mountPath: /var/lib/postgresql/data
               subPath: pgdata
-            - name: db-init-script-volume
-              mountPath: /docker-entrypoint-initdb.d
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - exec pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
           livenessProbe:
             exec:
               command:
@@ -76,7 +83,4 @@ spec:
         - name: db-persistent-storage
           persistentVolumeClaim:
             claimName: unesco-db-pvc
-        - name: db-init-script-volume
-          configMap:
-            name: db-init-scripts
 

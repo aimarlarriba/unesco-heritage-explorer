@@ -144,11 +144,17 @@ def serve_index():
     return {"message": "UNESCO World Heritage Explorer API activa. Abre /docs para ver los endpoints."}
 
 
+@app.get("/live", tags=["Salud del Sistema"])
+def liveness_check():
+    """Comprueba que el proceso HTTP de FastAPI está vivo sin consultar dependencias externas."""
+    return {"status": "alive"}
+
+
 @app.get("/health", tags=["Salud del Sistema"])
 def health_check():
     """Comprueba el estado del servicio web y la conectividad con la base de datos."""
     try:
-        res = db.execute_query("SELECT 1 AS ok", fetch_one=True)
+        res = db.execute_query("SELECT 1 AS ok", fetch_one=True, retries=1, connect_timeout=2)
         if res and (res.get("ok") == 1 or list(res.values())[0] == 1):
             return {"status": "healthy", "database": "connected"}
     except Exception as e:

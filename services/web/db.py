@@ -31,7 +31,7 @@ def norm_text(val):
     return "".join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
 
 
-def get_postgres_connection(retries: int = 3, delay: float = 1.0):
+def get_postgres_connection(retries: int = 3, delay: float = 1.0, connect_timeout: int = 4):
     """Establece conexión con PostgreSQL con reintentos para soportar arranques en contenedor."""
     if not PSYCOPG2_AVAILABLE:
         raise RuntimeError("psycopg2 no está instalado.")
@@ -46,7 +46,7 @@ def get_postgres_connection(retries: int = 3, delay: float = 1.0):
                 user=DB_USER,
                 password=DB_PASSWORD,
                 cursor_factory=RealDictCursor,
-                connect_timeout=4
+                connect_timeout=connect_timeout
             )
         except Exception as e:
             last_err = e
@@ -79,11 +79,11 @@ def adapt_query_for_sqlite(query: str):
     return q
 
 
-def execute_query(query: str, params: tuple = None, fetch_one: bool = False):
+def execute_query(query: str, params: tuple = None, fetch_one: bool = False, retries: int = 2, connect_timeout: int = 4):
     """Ejecuta una consulta SELECT y retorna resultados como diccionarios."""
     if PSYCOPG2_AVAILABLE:
         try:
-            conn = get_postgres_connection(retries=2, delay=0.5)
+            conn = get_postgres_connection(retries=retries, delay=0.5, connect_timeout=connect_timeout)
             try:
                 with conn.cursor() as cur:
                     cur.execute(adapt_query_for_postgres(query), params or ())
